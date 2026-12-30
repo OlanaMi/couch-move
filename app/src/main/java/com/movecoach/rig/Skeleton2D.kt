@@ -1,6 +1,7 @@
 package com.movecoach.rig
 
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -68,9 +69,7 @@ data class Vec2(val x: Float, val y: Float)
  *
  * Angle convention (degrees): `0 = straight down (+y)`, `+90 = right (+x)`,
  * `-90 = left (-x)`, `180 / -180 = straight up (-y)`.
- * Therefore neutral upright torso/neck/head segments sit at `180`,
- * and tilting right/forward (facing right) subtracts from `180` (e.g. `145`).
- * Mirroring across X simply negates every angle and [pelvisDx], swaps L/R limbs,
+ * Mirroring across X negates every angle and [pelvisDx], swaps L/R limbs,
  * and flips `SIDE_RIGHT <-> SIDE_LEFT`.
  */
 data class Pose(
@@ -130,6 +129,19 @@ data class MoveChoreography(
     val propOffsetX: Float = 0f
 )
 
+data class ComicSample(
+    val pose: Pose,
+    val ghostPose: Pose?,
+    val cueArrow: CueArrow,
+    val inPeakHold: Boolean,
+    val stepIndex: Int
+)
+
+data class StageFit(
+    val scale: Float,
+    val centerOffsetX: Float
+)
+
 data class EvaluatedSkeleton(
     val joints: Map<JointId, Vec2>,
     val lFootTip: Vec2,
@@ -137,6 +149,7 @@ data class EvaluatedSkeleton(
     val facing: Facing,
     val cueArrow: CueArrow,
     val headRadius: Float,
+    val scale: Float,
     val minX: Float,
     val maxX: Float,
     val minY: Float,
@@ -150,26 +163,28 @@ object Skeleton2D {
     const val LEN_CHEST = 12f
     const val LEN_NECK = 4f
     const val LEN_HEAD_OFFSET = 8f
-    const val HEAD_RADIUS = 5.5f
+    const val HEAD_RADIUS = 5.6f
 
     const val LEN_UPPER_ARM = 12f
     const val LEN_FOREARM = 11f
     const val LEN_THIGH = 16f
     const val LEN_SHIN = 15f
-    const val LEN_FOOT = 5f
+    const val LEN_FOOT = 5.2f
 
-    const val SHOULDER_HALF_W_FRONT = 7f
-    const val SHOULDER_HALF_W_THREE_Q = 5f
-    const val SHOULDER_HALF_W_SIDE = 1f
+    const val SHOULDER_HALF_W_FRONT = 7.4f
+    const val SHOULDER_HALF_W_THREE_Q = 5.2f
+    const val SHOULDER_HALF_W_SIDE = 1.0f
 
-    const val HIP_HALF_W_FRONT = 4f
-    const val HIP_HALF_W_THREE_Q = 2.5f
+    const val HIP_HALF_W_FRONT = 4.2f
+    const val HIP_HALF_W_THREE_Q = 2.6f
     const val HIP_HALF_W_SIDE = 0f
 
-    const val LIMB_PAD = 3.5f
+    const val LIMB_PAD = 4.6f
 }
 
 object PoseEvaluator {
+
+    private const val GHOST_DELTA_THRESHOLD_DEG = 14f
 
     fun sample(
         choreography: MoveChoreography,
@@ -206,6 +221,128 @@ object PoseEvaluator {
         }
     }
 
+    /**
+     * Comic pose-to-pose stepped sampling.
+     *
+     * Holds cleanly on each key pose for 84% of the interval, snaps through one crisp
+     * breakdown step (`t = 0.38`) in `0.84..0.92`, and locks onto the target pose in `0.92..1.0`.
+     * Emits [ComicSample.ghostPose] (the cycle's starting pose) whenever the current pose
+     * diverges meaningfully (> 14 deg) from start, creating an instructional-comic afterimage.
+     */
+    fun sampleComic(
+        choreography: MoveChoreography,
+        cycleProgress: Float,
+        mirroredRight: Boolean = false
+    ): ComicSample {
+        val frames = choreography.keyframes
+        require(frames.isNotEmpty()) { "Choreography '${choreography.id}' has no keyframes" }
+        val u = cycleProgress.coerceIn(0f, 1f)
+
+        var segIndex = 0
+        var prev = frames.first()
+        var next = frames.last()
+        for (i in 0 until frames.lastIndex) {
+            val a = frames[i]
+            val b = frames[i + 1]
+            if (u >= a.t && u <= b.t) {
+                segIndex = i
+                prev = a
+                next = b
+                break
+            }
+        }
+
+        val span = (next.t - prev.t)
+        val rawT = if (span <= 1e-5f) 0f else ((u - prev.t) / span).coerceIn(0f, 1f)
+        val steppedT = when {
+            rawT < 0.84f -> 0f
+            rawT < 0.92f -> 0.38f
+            else -> 1f
+        }
+        val stepIndex = segIndex * 2 + (if (steppedT > 0f && steppedT < 1f) 1 else 0)
+        val inPeakHold = steppedT == 0f && maxAngleDelta(prev.pose, frames.first().pose) > GHOST_DELTA_THRESHOLD_DEG
+
+        val basePose = lerpPose(prev.pose, next.pose, steppedT)
+        val startPose = frames.first().pose
+        val hasGhost = maxAngleDelta(basePose, startPose) > GHOST_DELTA_THRESHOLD_DEG
+        val rawArrow = if (steppedT < 1f) prev.cueArrow else next.cueArrow
+
+        return if (mirroredRight && choreography.mirroredForRightSide) {
+            ComicSample(
+                pose = basePose.mirrorX(),
+                ghostPose = if (hasGhost) startPose.mirrorX() else null,
+                cueArrow = mirrorArrow(rawArrow),
+                inPeakHold = inPeakHold,
+                stepIndex = stepIndex
+            )
+        } else {
+            ComicSample(
+                pose = basePose,
+                ghostPose = if (hasGhost) startPose else null,
+                cueArrow = rawArrow,
+                inPeakHold = inPeakHold,
+                stepIndex = stepIndex
+            )
+        }
+    }
+
+    /**
+     * Computes a uniform stage-filling scale and horizontal center offset across all
+     * keyframes of [choreography] (including prop clearances for WALL/DESK).
+     */
+    fun computeFitTransform(
+        choreography: MoveChoreography,
+        availW: Float,
+        availH: Float,
+        mirroredRight: Boolean = false
+    ): StageFit {
+        var uMinX = Float.POSITIVE_INFINITY
+        var uMaxX = Float.NEGATIVE_INFINITY
+        var uMinY = Float.POSITIVE_INFINITY
+        var uMaxY = Float.NEGATIVE_INFINITY
+
+        val applyMirror = mirroredRight && choreography.mirroredForRightSide
+        val groundY = 0f
+
+        for (kf in choreography.keyframes) {
+            val pose = if (applyMirror) kf.pose.mirrorX() else kf.pose
+            val skel = evaluate(pose, 0f, groundY, CueArrow.NONE, scale = 1f)
+            uMinX = min(uMinX, skel.minX)
+            uMaxX = max(uMaxX, skel.maxX)
+            uMinY = min(uMinY, skel.minY)
+            uMaxY = max(uMaxY, skel.maxY)
+        }
+
+        val dx = if (applyMirror) -choreography.propOffsetX else choreography.propOffsetX
+        when (choreography.prop) {
+            StageProp.WALL -> {
+                val wx0 = if (dx >= 0f) dx else dx - 9f
+                val wx1 = if (dx >= 0f) dx + 9f else dx
+                uMinX = min(uMinX, wx0)
+                uMaxX = max(uMaxX, wx1)
+            }
+            StageProp.DESK -> {
+                val dx0 = if (dx >= 0f) dx - 4f else dx - 28f
+                val dx1 = dx0 + 32f
+                uMinX = min(uMinX, dx0)
+                uMaxX = max(uMaxX, dx1)
+            }
+            StageProp.CHAIR -> {
+                uMinX = min(uMinX, -15f)
+                uMaxX = max(uMaxX, 15f)
+            }
+            else -> Unit
+        }
+
+        val rawW = (uMaxX - uMinX).coerceAtLeast(16f)
+        val rawH = (uMaxY - uMinY).coerceAtLeast(24f)
+        val scaleW = (availW * 0.86f) / rawW
+        val scaleH = (availH * 0.88f) / rawH
+        val fitScale = min(scaleW, scaleH).coerceIn(2.0f, 5.8f)
+        val centerOffsetX = -0.5f * (uMinX + uMaxX) * fitScale
+        return StageFit(scale = fitScale, centerOffsetX = centerOffsetX)
+    }
+
     fun evaluate(
         pose: Pose,
         centerX: Float,
@@ -214,7 +351,7 @@ object PoseEvaluator {
         scale: Float = 1f
     ): EvaluatedSkeleton {
         val s = scale
-        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 32f * s + pose.pelvisDy * s)
+        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 37f * s + pose.pelvisDy * s)
         val lumbar = step(pelvis0, pose.spine, Skeleton2D.LEN_LUMBAR * s)
         val chest = step(lumbar, pose.chest, Skeleton2D.LEN_CHEST * s)
         val neck = step(chest, pose.chest, Skeleton2D.LEN_NECK * s)
@@ -298,7 +435,7 @@ object PoseEvaluator {
         for ((id, v0) in rawMap) {
             val v = Vec2(v0.x, v0.y + shiftY)
             shifted[id] = v
-            val p = if (id == JointId.HEAD) headR + 1f * s else pad
+            val p = if (id == JointId.HEAD) headR + 1.5f * s else pad
             minX = min(minX, v.x - p)
             maxX = max(maxX, v.x + p)
             minY = min(minY, v.y - p)
@@ -308,7 +445,7 @@ object PoseEvaluator {
         val rFoot = Vec2(rFootTip0.x, rFootTip0.y + shiftY)
         minX = min(minX, min(lFoot.x - pad, rFoot.x - pad))
         maxX = max(maxX, max(lFoot.x + pad, rFoot.x + pad))
-        maxY = max(maxY, max(lFoot.y + 2f * s, rFoot.y + 2f * s))
+        maxY = max(maxY, max(lFoot.y + 2.5f * s, rFoot.y + 2.5f * s))
 
         return EvaluatedSkeleton(
             joints = shifted,
@@ -317,10 +454,33 @@ object PoseEvaluator {
             facing = pose.facing,
             cueArrow = cueArrow,
             headRadius = headR,
+            scale = s,
             minX = minX,
             maxX = maxX,
             minY = minY,
             maxY = maxY
+        )
+    }
+
+    fun maxAngleDelta(a: Pose, b: Pose): Float {
+        fun d(x: Float, y: Float): Float {
+            var delta = (y - x) % 360f
+            if (delta > 180f) delta -= 360f
+            if (delta < -180f) delta += 360f
+            return abs(delta)
+        }
+        return maxOf(
+            d(a.spine, b.spine),
+            d(a.chest, b.chest),
+            d(a.head, b.head),
+            d(a.lUpperArm, b.lUpperArm),
+            d(a.lForearm, b.lForearm),
+            d(a.rUpperArm, b.rUpperArm),
+            d(a.rForearm, b.rForearm),
+            d(a.lThigh, b.lThigh),
+            d(a.lShin, b.lShin),
+            d(a.rThigh, b.rThigh),
+            d(a.rShin, b.rShin)
         )
     }
 

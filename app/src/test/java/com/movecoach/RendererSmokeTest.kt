@@ -27,7 +27,6 @@ class RendererSmokeTest {
         for (virtualH in listOf(CoachRenderer.MIN_VIRTUAL_HEIGHT, CoachRenderer.MAX_VIRTUAL_HEIGHT)) {
             val buf = PixelBuffer(CoachRenderer.VIRTUAL_WIDTH, virtualH)
             for (palette in Palettes.ALL) {
-                // IDLE
                 val idleSnap = SessionSnapshot(
                     phase = SessionPhase.IDLE,
                     currentMove = null,
@@ -41,31 +40,30 @@ class RendererSmokeTest {
                     completeBannerSecLeft = 0f,
                     overdue = false
                 )
-                val idleTargets = renderer.render(buf, idleSnap, config, palette, "10:15", 1.2f, 0.04f, settingsOpen = false)
+                val idleTargets = renderer.render(buf, idleSnap, config, palette, "10:15", 1.2f, 0.06f, settingsOpen = false)
                 assertTrue(idleTargets.any { it.action == HitAction.MOVE_NOW })
                 assertTrue(idleTargets.any { it.action == HitAction.OPEN_SETTINGS })
-                assertTrue(buf.pixels.toSet().size > 4)
+                assertTrue(buf.pixels.toSet().size > 6)
 
-                // ALERT
                 val firstMove = MoveCatalog.ALL.first()
                 val alertSnap = idleSnap.copy(phase = SessionPhase.ALERT, currentMove = firstMove)
-                val alertTargets = renderer.render(buf, alertSnap, config, palette, "10:45", 2.0f, 0.04f, settingsOpen = false)
+                val alertTargets = renderer.render(buf, alertSnap, config, palette, "10:45", 2.0f, 0.06f, settingsOpen = false)
                 assertTrue(alertTargets.any { it.action == HitAction.START })
                 assertTrue(alertTargets.any { it.action == HitAction.SWAP })
                 assertTrue(alertTargets.any { it.action == HitAction.SNOOZE })
+                assertNoOverlaps(alertTargets, virtualH)
 
-                // COMPLETE
                 val completeSnap = idleSnap.copy(
                     phase = SessionPhase.COMPLETE,
                     currentMove = firstMove,
                     completedZone = firstMove.zone,
                     completeBannerSecLeft = 2.0f
                 )
-                val completeTargets = renderer.render(buf, completeSnap, config, palette, "10:46", 3.0f, 0.04f, settingsOpen = false)
+                val completeTargets = renderer.render(buf, completeSnap, config, palette, "10:46", 3.0f, 0.06f, settingsOpen = false)
                 assertTrue(completeTargets.any { it.action == HitAction.DISMISS_COMPLETE })
+                assertNoOverlaps(completeTargets, virtualH)
 
-                // Settings Overlay
-                val setTargets = renderer.render(buf, idleSnap, config, palette, "10:15", 1.0f, 0.04f, settingsOpen = true)
+                val setTargets = renderer.render(buf, idleSnap, config, palette, "10:15", 1.0f, 0.06f, settingsOpen = true)
                 assertTrue(setTargets.any { it.action == HitAction.SET_INTERVAL })
                 assertTrue(setTargets.any { it.action == HitAction.SET_WAVE })
                 assertTrue(setTargets.any { it.action == HitAction.TEST_ALERT })
@@ -76,10 +74,10 @@ class RendererSmokeTest {
             }
         }
 
-        // ACTIVE across all 28 moves
-        val buf = PixelBuffer(CoachRenderer.VIRTUAL_WIDTH, CoachRenderer.MIN_VIRTUAL_HEIGHT)
+        // ACTIVE across all 28 moves at peak hold (verifies ghost pose + tension ticks + comic arrows)
+        val buf = PixelBuffer(CoachRenderer.VIRTUAL_WIDTH, CoachRenderer.MAX_VIRTUAL_HEIGHT)
         for (move in MoveCatalog.ALL) {
-            val prog = SessionStateMachine.computeProgress(move, move.totalDurationSec * 0.6f)
+            val prog = SessionStateMachine.computeProgress(move, move.totalDurationSec * 0.55f)
             val snap = SessionSnapshot(
                 phase = SessionPhase.ACTIVE,
                 currentMove = move,
@@ -93,9 +91,9 @@ class RendererSmokeTest {
                 completeBannerSecLeft = 0f,
                 overdue = false
             )
-            val targets = renderer.render(buf, snap, config, Palettes.WORKSHOP_DAY, "11:00", 1.5f, 0.04f, settingsOpen = false)
-            assertNotNull(renderer.hitTest(targets.first { it.action == HitAction.DONE }.x + 4, targets.first { it.action == HitAction.DONE }.y + 4))
-            assertNoOverlaps(targets, CoachRenderer.MIN_VIRTUAL_HEIGHT)
+            val targets = renderer.render(buf, snap, config, Palettes.WORKSHOP_DAY, "11:00", 1.5f, 0.06f, settingsOpen = false)
+            assertNotNull(renderer.hitTest(targets.first { it.action == HitAction.DONE }.x + 6, targets.first { it.action == HitAction.DONE }.y + 6))
+            assertNoOverlaps(targets, CoachRenderer.MAX_VIRTUAL_HEIGHT)
         }
     }
 

@@ -23,7 +23,7 @@ import java.util.Calendar
 import java.util.Locale
 
 /**
- * Custom portrait pixel-art View rendering an adaptive `180 x virtualH` (`320..400`)
+ * Custom portrait pixel-art View rendering an adaptive `360 x virtualH` (`600..800`)
  * [PixelBuffer] with nearest-neighbor integer scaling and virtual-space touch routing.
  */
 class CoachView(context: Context) : View(context) {
@@ -171,7 +171,7 @@ class CoachView(context: Context) : View(context) {
         canvas.drawBitmap(virtualBitmap, srcRect, shiftedDst, blitPaint)
 
         if (running) {
-            val delayMs = if (snap.phase == SessionPhase.IDLE && !settingsOpen) 250L else 42L
+            val delayMs = if (snap.phase == SessionPhase.IDLE && !settingsOpen) 250L else 66L
             postDelayed(frameRunnable, delayMs)
         }
     }

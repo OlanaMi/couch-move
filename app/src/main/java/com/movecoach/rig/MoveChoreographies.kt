@@ -30,12 +30,12 @@ object MoveChoreographies {
         id = "idle_breathe",
         prop = StageProp.NONE,
         focusJoint = JointId.CHEST,
-        cycleSec = 4.5f,
+        cycleSec = 7.0f,
         mirroredForRightSide = false,
         keyframes = listOf(
-            Keyframe(0f, Pose(lUpperArm = -10f, lForearm = -4f, rUpperArm = 10f, rForearm = 4f)),
-            Keyframe(0.5f, Pose(chest = 180f, head = 178f, lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, pelvisDy = -1f)),
-            Keyframe(1f, Pose(lUpperArm = -10f, lForearm = -4f, rUpperArm = 10f, rForearm = 4f))
+            Keyframe(0f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f)),
+            Keyframe(0.5f, Pose(head = 178f, lUpperArm = -22f, lForearm = -14f, rUpperArm = 22f, rForearm = 14f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f, pelvisDy = -0.6f)),
+            Keyframe(1f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f))
         )
     )
 

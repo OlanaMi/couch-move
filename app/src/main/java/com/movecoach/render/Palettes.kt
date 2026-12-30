@@ -35,6 +35,10 @@ object Palettes {
     const val ACCENT_ALERT = 23
     const val ACCENT_STRENGTH = 24
     const val ACCENT_RESET = 25
+    const val TOP_HI = 26
+    const val PANTS_HI = 27
+    const val SKIN_HI = 28
+    const val GHOST_FILL = 29
 
     private fun rgb(hex: Int): Int = (0xFF shl 24) or (hex and 0xFFFFFF)
 
@@ -49,7 +53,7 @@ object Palettes {
             rgb(0x313A52),      // 4: FLOOR_EDGE
             rgb(0x141926),      // 5: CARD_BG
             rgb(0x3A4560),      // 6: BORDER
-            rgb(0x090C12),      // 7: OUTLINE
+            rgb(0x07090E),      // 7: OUTLINE (deep comic ink)
             rgb(0xEAEFF7),      // 8: TEXT_PRI
             rgb(0x8896B0),      // 9: TEXT_DIM
             rgb(0x283044),      // 10: PROP_DARK
@@ -64,10 +68,14 @@ object Palettes {
             rgb(0x40332E),      // 19: SHOE
             rgb(0x64C27B),      // 20: ACCENT_MOVE (sage green)
             rgb(0x224A2E),      // 21: ACCENT_MOVE_DIM
-            rgb(0xFFD24A),      // 22: ACCENT_FOCUS (bright amber focus pulse)
+            rgb(0xFFD24A),      // 22: ACCENT_FOCUS (bright amber focus)
             rgb(0xFFAE2B),      // 23: ACCENT_ALERT
             rgb(0xE86A38),      // 24: ACCENT_STRENGTH
-            rgb(0x52B2D4)       // 25: ACCENT_RESET (calm teal)
+            rgb(0x52B2D4),      // 25: ACCENT_RESET (calm teal)
+            rgb(0xFFAA52),      // 26: TOP_HI (cel highlight)
+            rgb(0x587AA4),      // 27: PANTS_HI (cel highlight)
+            rgb(0xFFDFC4),      // 28: SKIN_HI (rim highlight)
+            rgb(0x2C3752)       // 29: GHOST_FILL (comic afterimage)
         )
     )
 
@@ -100,7 +108,11 @@ object Palettes {
             rgb(0xFFD080),
             rgb(0xE8942E),
             rgb(0xC9591E),
-            rgb(0xB87F3B)
+            rgb(0xB87F3B),
+            rgb(0xF09B43),      // 26: TOP_HI
+            rgb(0x825024),      // 27: PANTS_HI
+            rgb(0xD69F67),      // 28: SKIN_HI
+            rgb(0x2B1C0E)       // 29: GHOST_FILL
         )
     )
 
@@ -133,7 +145,11 @@ object Palettes {
             rgb(0xFF9C94),
             rgb(0xE65050),
             rgb(0xC22D2D),
-            rgb(0xB85656)
+            rgb(0xB85656),
+            rgb(0xE85A5A),      // 26: TOP_HI
+            rgb(0x732828),      // 27: PANTS_HI
+            rgb(0xCC6C6C),      // 28: SKIN_HI
+            rgb(0x2B0D0D)       // 29: GHOST_FILL
         )
     )
 
@@ -166,7 +182,11 @@ object Palettes {
             rgb(0xD9FFE2),
             rgb(0xA2F765),
             rgb(0x47E0A0),
-            rgb(0x5CE6C6)
+            rgb(0x5CE6C6),
+            rgb(0x8AF5AA),      // 26: TOP_HI
+            rgb(0x368F56),      // 27: PANTS_HI
+            rgb(0xC2FFD6),      // 28: SKIN_HI
+            rgb(0x143822)       // 29: GHOST_FILL
         )
     )
 

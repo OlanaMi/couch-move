@@ -45,7 +45,7 @@ data class HitTarget(
 }
 
 /**
- * Pure-Kotlin portrait UI renderer (`180 x virtualH`, `virtualH` in `320..400`).
+ * Pure-Kotlin portrait instructional-comic UI renderer (`360 x virtualH`, `virtualH` in `600..800`).
  * Emits exact integer [HitTarget] rectangles for touch hit-testing.
  */
 class CoachRenderer {
@@ -83,8 +83,7 @@ class CoachRenderer {
         }
         lastPhase = snap.phase
 
-        val bg = palette.colorAt(Palettes.BG_WALL)
-        buf.clear(bg)
+        buf.clear(palette.colorAt(Palettes.BG_WALL))
 
         drawHeader(buf, snap, config, palette, clockText)
 
@@ -110,12 +109,12 @@ class CoachRenderer {
         clockText: String
     ) {
         buf.fillRect(0, 0, buf.width, HEADER_H, palette.colorAt(Palettes.CARD_BG))
-        buf.fillRect(0, HEADER_H, buf.width, 1, palette.colorAt(Palettes.BORDER))
+        buf.fillRect(0, HEADER_H - 1, buf.width, 2, palette.colorAt(Palettes.OUTLINE))
 
-        BitmapFonts.drawText(buf, clockText, 8, 9, palette.colorAt(Palettes.TEXT_PRI))
+        BitmapFonts.drawText(buf, clockText, 12, 15, palette.colorAt(Palettes.TEXT_PRI), scale = 2)
 
         val status = when {
-            snap.phase == SessionPhase.ALERT -> if (snap.overdue) "DUE" else "MOVE!"
+            snap.phase == SessionPhase.ALERT -> if (snap.overdue) "DUE!" else "MOVE!"
             snap.isQuietHours -> "QUIET"
             else -> "${snap.log.totalCompleted} DONE"
         }
@@ -124,10 +123,10 @@ class CoachRenderer {
             snap.isQuietHours -> palette.colorAt(Palettes.TEXT_DIM)
             else -> palette.colorAt(Palettes.ACCENT_MOVE)
         }
-        BitmapFonts.drawText(buf, status, buf.width - 8, 9, statusColor, align = BitmapFonts.Align.RIGHT)
+        BitmapFonts.drawText(buf, status, buf.width - 12, 15, statusColor, scale = 2, align = BitmapFonts.Align.RIGHT)
 
         if (config.proximityGestureEnabled && snap.phase == SessionPhase.IDLE) {
-            BitmapFonts.drawText(buf, "W", buf.width / 2, 9, palette.colorAt(Palettes.TEXT_DIM), align = BitmapFonts.Align.CENTER)
+            BitmapFonts.drawText(buf, "WAVE", buf.width / 2, 19, palette.colorAt(Palettes.TEXT_DIM), scale = 1, align = BitmapFonts.Align.CENTER)
         }
     }
 
@@ -140,15 +139,35 @@ class CoachRenderer {
         palette: Palette,
         animTimeSec: Float
     ) {
-        val stageH = stageBottom - stageTop + 1
+        val outline = palette.colorAt(Palettes.OUTLINE)
+        val border = palette.colorAt(Palettes.BORDER)
+
+        // Framed comic panel
+        val panelX = PANEL_MARGIN_X
+        val panelW = buf.width - PANEL_MARGIN_X * 2
+        val panelTop = stageTop + PANEL_MARGIN_TOP
+        val panelBottom = stageBottom - PANEL_MARGIN_BOTTOM
+        val panelH = panelBottom - panelTop + 1
+
+        // Subtle comic backdrop halftone strips
+        buf.fillRect(panelX, panelTop, panelW, panelH, palette.colorAt(Palettes.BG_WALL))
+        buf.fillRect(panelX + 3, panelTop + 3, panelW - 6, 36, palette.colorAt(Palettes.BG_SEAM), halftone = true)
+
+        // Subtle horizontal speed/panel lines
         val seam = palette.colorAt(Palettes.BG_SEAM)
-        for (y in stageTop + 16 until stageBottom - 20 step 22) {
-            buf.fillRect(0, y, buf.width, 1, seam)
+        for (y in panelTop + 44 until panelBottom - 26 step 44) {
+            buf.fillRect(panelX + 4, y, panelW - 8, 1, seam)
         }
 
-        val groundY = stageBottom - 16
-        buf.fillRect(0, groundY, buf.width, stageBottom - groundY + 1, palette.colorAt(Palettes.FLOOR_BASE))
-        buf.fillRect(0, groundY, buf.width, 1, palette.colorAt(Palettes.FLOOR_EDGE))
+        // Ground strip
+        val groundY = panelBottom - GROUND_INSET
+        buf.fillRect(panelX, groundY, panelW, panelBottom - groundY + 1, palette.colorAt(Palettes.FLOOR_BASE))
+        buf.fillRect(panelX, groundY, panelW, 2, palette.colorAt(Palettes.FLOOR_EDGE))
+        buf.fillRect(panelX, groundY + 2, panelW, 1, outline)
+
+        // Panel double-rule comic ink border
+        buf.strokeRectThick(panelX, panelTop, panelW, panelH, 3, outline)
+        buf.strokeRect(panelX + 3, panelTop + 3, panelW - 6, panelH - 6, border)
 
         val cx = buf.width / 2
         val move = snap.currentMove
@@ -170,89 +189,126 @@ class CoachRenderer {
             false
         }
 
-        val (pose, arrow) = PoseEvaluator.sample(choreo, cycleProgress, mirrored)
-        val propOffset = choreo.propOffsetX.toInt()
-        val rigCenterX = if (choreo.prop == StageProp.WALL || choreo.prop == StageProp.DESK) {
-            if (mirrored) cx + 10 else cx - 10
-        } else {
-            cx
+        // Auto-fit figure to fill almost all of the comic stage panel!
+        val availW = (panelW - 20).toFloat()
+        val availH = (groundY - (panelTop + CAPTION_CLEARANCE)).toFloat()
+        val fit = PoseEvaluator.computeFitTransform(choreo, availW, availH, mirrored)
+        val rigCenterX = cx + fit.centerOffsetX
+
+        val sample = PoseEvaluator.sampleComic(choreo, cycleProgress, mirrored)
+        val skel = PoseEvaluator.evaluate(sample.pose, rigCenterX, groundY.toFloat(), sample.cueArrow, scale = fit.scale)
+        val ghostSkel = sample.ghostPose?.let {
+            PoseEvaluator.evaluate(it, rigCenterX, groundY.toFloat(), sample.cueArrow, scale = fit.scale)
         }
-        val skel = PoseEvaluator.evaluate(pose, rigCenterX.toFloat(), groundY.toFloat(), arrow, scale = 1f)
 
-        RigRasterizer.drawProp(buf, choreo.prop, rigCenterX, groundY, palette, propOffset, mirrored)
+        RigRasterizer.drawProp(
+            buf = buf,
+            prop = choreo.prop,
+            centerX = rigCenterX.toInt(),
+            groundY = groundY,
+            scale = fit.scale,
+            palette = palette,
+            offsetX = choreo.propOffsetX,
+            mirroredRight = mirrored
+        )
 
+        val showCues = snap.phase == SessionPhase.ALERT || snap.phase == SessionPhase.ACTIVE
         val focusSlot = when (move?.modality) {
             MoveModality.STRENGTH -> Palettes.ACCENT_STRENGTH
             MoveModality.RESET -> Palettes.ACCENT_RESET
             else -> if (snap.phase == SessionPhase.ALERT) Palettes.ACCENT_ALERT else Palettes.ACCENT_FOCUS
         }
-        RigRasterizer.drawSkeleton(buf, skel, choreo.focusJoint, palette, animTimeSec, focusSlot)
+        RigRasterizer.drawSkeleton(
+            buf = buf,
+            skel = skel,
+            focusJoint = choreo.focusJoint,
+            palette = palette,
+            animTimeSec = animTimeSec,
+            highlightColorSlot = focusSlot,
+            showFocusCues = showCues,
+            ghostSkeleton = ghostSkel
+        )
 
         // Specialized overlays for Eye & Breath moves
-        if (snap.phase == SessionPhase.ACTIVE || snap.phase == SessionPhase.ALERT) {
+        if (showCues) {
             when (choreo.prop) {
-                StageProp.EYE_TARGET -> RigRasterizer.drawEyeOverlay(buf, cx, stageTop + 42, animTimeSec, palette)
+                StageProp.EYE_TARGET -> RigRasterizer.drawEyeOverlay(buf, cx, panelTop + 86, animTimeSec, palette)
                 StageProp.BREATH_BOX -> {
                     val sub = snap.activeProgress?.subPhase ?: SubPhase.INHALE
-                    RigRasterizer.drawBreathBoxOverlay(buf, cx, stageTop + 44, cycleProgress, sub, palette)
+                    RigRasterizer.drawBreathBoxOverlay(buf, cx, panelTop + 92, cycleProgress, sub, palette)
                 }
                 else -> Unit
             }
         }
 
-        // Top-of-stage badge
+        // Top-left comic caption box (keeps center height completely unobstructed!)
         when (snap.phase) {
             SessionPhase.IDLE -> {
-                val mins = snap.nextDueInSec / 60
-                val secs = snap.nextDueInSec % 60
                 val text = if (snap.isQuietHours) {
                     val hh = snap.quietUntilMinuteOfDay / 60
                     val mm = snap.quietUntilMinuteOfDay % 60
-                    String.format(Locale.US, "QUIET TIL %02d:%02d", hh, mm)
+                    String.format(Locale.US, "QUIET %02d:%02d", hh, mm)
                 } else {
-                    String.format(Locale.US, "NEXT %02d:%02d", mins, secs)
+                    String.format(Locale.US, "NEXT %02d:%02d", snap.nextDueInSec / 60, snap.nextDueInSec % 60)
                 }
-                BitmapFonts.drawText(buf, text, cx, stageTop + 8, palette.colorAt(Palettes.TEXT_DIM), align = BitmapFonts.Align.CENTER)
-                val barW = 120
-                val barX = cx - barW / 2
-                val barY = stageTop + 19
                 val totalSec = (config.intervalMinutes * 60).coerceAtLeast(1)
                 val elapsedFrac = 1f - (snap.nextDueInSec.toFloat() / totalSec.toFloat()).coerceIn(0f, 1f)
-                buf.fillRect(barX, barY, barW, 3, palette.colorAt(Palettes.BORDER))
-                buf.fillRect(barX, barY, (barW * elapsedFrac).toInt(), 3, palette.colorAt(Palettes.ACCENT_MOVE))
-                // Tapping the stage in IDLE starts a break right away
-                hitTargets.add(HitTarget(HitAction.MOVE_NOW, 0, stageTop, buf.width, stageH))
+                drawComicCaptionBox(buf, panelX + 8, panelTop + 8, text, Palettes.TEXT_PRI, Palettes.ACCENT_MOVE, elapsedFrac, palette)
+                hitTargets.add(HitTarget(HitAction.MOVE_NOW, panelX, panelTop, panelW, panelH))
             }
 
             SessionPhase.ALERT -> {
-                val label = if (config.proximityGestureEnabled) "BREAK DUE · WAVE" else "BREAK DUE"
-                BitmapFonts.drawText(buf, label, cx, stageTop + 8, palette.colorAt(Palettes.ACCENT_ALERT), align = BitmapFonts.Align.CENTER)
+                val label = if (config.proximityGestureEnabled) "DUE · WAVE!" else "BREAK DUE!"
+                drawComicCaptionBox(buf, panelX + 8, panelTop + 8, label, Palettes.ACCENT_ALERT, Palettes.ACCENT_ALERT, null, palette)
             }
 
             SessionPhase.ACTIVE -> {
                 val p = snap.activeProgress
                 if (p != null) {
-                    val subColor = when (p.subPhase) {
-                        SubPhase.SWITCH -> palette.colorAt(Palettes.ACCENT_ALERT)
-                        SubPhase.INHALE, SubPhase.EXHALE, SubPhase.HOLD_IN, SubPhase.HOLD_OUT -> palette.colorAt(Palettes.ACCENT_RESET)
-                        else -> palette.colorAt(Palettes.ACCENT_FOCUS)
+                    val subSlot = when (p.subPhase) {
+                        SubPhase.SWITCH -> Palettes.ACCENT_ALERT
+                        SubPhase.INHALE, SubPhase.EXHALE, SubPhase.HOLD_IN, SubPhase.HOLD_OUT -> Palettes.ACCENT_RESET
+                        else -> Palettes.ACCENT_FOCUS
                     }
                     val badge = if (snap.paused) "PAUSED" else p.subPhaseLabel
-                    BitmapFonts.drawText(buf, badge, cx, stageTop + 8, subColor, align = BitmapFonts.Align.CENTER)
-                    val barW = 140
-                    val barX = cx - barW / 2
-                    val barY = stageTop + 19
-                    buf.fillRect(barX, barY, barW, 4, palette.colorAt(Palettes.BORDER))
-                    buf.fillRect(barX, barY, (barW * p.fraction).toInt(), 4, subColor)
+                    drawComicCaptionBox(buf, panelX + 8, panelTop + 8, badge, subSlot, subSlot, p.fraction, palette)
                 }
             }
 
             SessionPhase.COMPLETE -> {
-                BitmapFonts.drawText(buf, "NICE WORK!", cx, stageTop + 10, palette.colorAt(Palettes.ACCENT_MOVE), align = BitmapFonts.Align.CENTER)
+                drawComicCaptionBox(buf, panelX + 8, panelTop + 8, "NICE WORK!", Palettes.ACCENT_MOVE, Palettes.ACCENT_MOVE, 1f, palette)
             }
         }
 
         particles.render(buf, palette)
+    }
+
+    private fun drawComicCaptionBox(
+        buf: PixelBuffer,
+        x: Int,
+        y: Int,
+        text: String,
+        textSlot: Int,
+        barSlot: Int,
+        progress: Float?,
+        palette: Palette
+    ) {
+        val textW = BitmapFonts.measure(text, scale = 1)
+        val boxW = maxOf(88, textW + 16)
+        val boxH = if (progress != null) 22 else 17
+        val outline = palette.colorAt(Palettes.OUTLINE)
+        // Comic hard drop shadow
+        buf.fillRect(x + 2, y + 2, boxW, boxH, outline)
+        buf.fillRect(x, y, boxW, boxH, palette.colorAt(Palettes.CARD_BG))
+        buf.strokeRectThick(x, y, boxW, boxH, 2, outline)
+        BitmapFonts.drawText(buf, text, x + 8, y + 5, palette.colorAt(textSlot), scale = 1)
+        if (progress != null) {
+            val barX = x + 6
+            val barY = y + 15
+            val barW = boxW - 12
+            buf.fillRect(barX, barY, barW, 3, palette.colorAt(Palettes.BORDER))
+            buf.fillRect(barX, barY, (barW * progress.coerceIn(0f, 1f)).toInt(), 3, palette.colorAt(barSlot))
+        }
     }
 
     private fun drawBottomDeck(
@@ -263,7 +319,7 @@ class CoachRenderer {
         palette: Palette
     ) {
         buf.fillRect(0, deckTop, buf.width, DECK_H, palette.colorAt(Palettes.CARD_BG))
-        buf.fillRect(0, deckTop, buf.width, 1, palette.colorAt(Palettes.BORDER))
+        buf.fillRect(0, deckTop, buf.width, 2, palette.colorAt(Palettes.OUTLINE))
 
         when (snap.phase) {
             SessionPhase.IDLE -> drawIdleDeck(buf, deckTop, snap, palette)
@@ -279,33 +335,34 @@ class CoachRenderer {
         snap: SessionSnapshot,
         palette: Palette
     ) {
-        BitmapFonts.drawText(buf, "TODAY COVERAGE", 8, deckTop + 7, palette.colorAt(Palettes.TEXT_DIM))
+        BitmapFonts.drawText(buf, "TODAY COVERAGE", 10, deckTop + 10, palette.colorAt(Palettes.TEXT_DIM), scale = 1)
 
-        // 7-zone pip strip (4 on row 1, 3 on row 2)
+        // Single clean horizontal row of all 7 body zones
         val zones = BodyZone.values()
-        val cellW = 39
-        val startX = 8
+        val cellW = 46
+        val gap = 4
+        val startX = 7
+        val zy = deckTop + 26
+        val cellH = 44
         for (i in zones.indices) {
             val z = zones[i]
-            val row = if (i < 4) 0 else 1
-            val col = if (i < 4) i else i - 4
-            val zx = startX + col * (cellW + 3)
-            val zy = deckTop + 20 + row * 24
+            val zx = startX + i * (cellW + gap)
             val count = snap.log.countFor(z)
             val fill = if (count > 0) palette.colorAt(Palettes.ACCENT_MOVE_DIM) else palette.colorAt(Palettes.BG_WALL)
             val border = if (count > 0) palette.colorAt(Palettes.ACCENT_MOVE) else palette.colorAt(Palettes.BORDER)
-            buf.fillRect(zx, zy, cellW, 20, fill)
-            buf.strokeRect(zx, zy, cellW, 20, border)
+            buf.fillRect(zx + 2, zy + 2, cellW, cellH, palette.colorAt(Palettes.OUTLINE))
+            buf.fillRect(zx, zy, cellW, cellH, fill)
+            buf.strokeRectThick(zx, zy, cellW, cellH, 2, border)
             val txtCol = if (count > 0) palette.colorAt(Palettes.TEXT_PRI) else palette.colorAt(Palettes.TEXT_DIM)
-            BitmapFonts.drawText(buf, z.code, zx + cellW / 2, zy + 3, txtCol, align = BitmapFonts.Align.CENTER)
+            BitmapFonts.drawText(buf, z.code, zx + cellW / 2, zy + 8, txtCol, scale = 1, align = BitmapFonts.Align.CENTER)
             val pipText = if (count > 0) "${count}X" else "-"
-            BitmapFonts.drawText(buf, pipText, zx + cellW / 2, zy + 12, border, align = BitmapFonts.Align.CENTER)
+            BitmapFonts.drawText(buf, pipText, zx + cellW / 2, zy + 22, border, scale = 2, align = BitmapFonts.Align.CENTER)
         }
 
-        // Action row
-        val btnY = deckTop + 76
-        drawButton(buf, 8, btnY, 114, 30, "MOVE NOW", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.MOVE_NOW)
-        drawButton(buf, 128, btnY, 44, 30, "SET", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.OPEN_SETTINGS)
+        // Bold comic action row
+        val btnY = deckTop + 84
+        drawComicButton(buf, 8, btnY, 238, 52, "MOVE NOW", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.MOVE_NOW)
+        drawComicButton(buf, 256, btnY, 96, 52, "SET", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.OPEN_SETTINGS)
     }
 
     private fun drawAlertDeck(
@@ -322,20 +379,20 @@ class CoachRenderer {
         } else {
             ""
         }
-        BitmapFonts.drawText(buf, name, cx, deckTop + 8, palette.colorAt(Palettes.TEXT_PRI), align = BitmapFonts.Align.CENTER)
-        BitmapFonts.drawText(buf, meta, cx, deckTop + 20, palette.colorAt(Palettes.ACCENT_ALERT), align = BitmapFonts.Align.CENTER)
+        BitmapFonts.drawText(buf, name, cx, deckTop + 10, palette.colorAt(Palettes.TEXT_PRI), scale = 2, align = BitmapFonts.Align.CENTER)
+        BitmapFonts.drawText(buf, meta, cx, deckTop + 32, palette.colorAt(Palettes.ACCENT_ALERT), scale = 1, align = BitmapFonts.Align.CENTER)
 
         val cue = if (config.proximityGestureEnabled) {
             "WAVE HAND OR TAP START"
         } else {
             move?.cue ?: ""
         }
-        BitmapFonts.drawWrappedText(buf, cue, cx, deckTop + 34, 164, palette.colorAt(Palettes.TEXT_DIM), maxLines = 2)
+        BitmapFonts.drawWrappedText(buf, cue, cx, deckTop + 48, 332, palette.colorAt(Palettes.TEXT_DIM), scale = 1, maxLines = 2)
 
-        val btnY = deckTop + 74
-        drawButton(buf, 8, btnY, 72, 32, "START", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.START)
-        drawButton(buf, 84, btnY, 44, 32, "SWAP", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.SWAP)
-        drawButton(buf, 132, btnY, 40, 32, "+10M", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.SNOOZE)
+        val btnY = deckTop + 84
+        drawComicButton(buf, 8, btnY, 152, 52, "START", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.START)
+        drawComicButton(buf, 168, btnY, 94, 52, "SWAP", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.SWAP)
+        drawComicButton(buf, 270, btnY, 82, 52, "+10M", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.SNOOZE)
     }
 
     private fun drawActiveDeck(
@@ -349,21 +406,21 @@ class CoachRenderer {
         val move = snap.currentMove
         val name = move?.name ?: "MOVE"
         val rem = snap.activeProgress?.remainingSec ?: 0
-        BitmapFonts.drawText(buf, name, 8, deckTop + 8, palette.colorAt(Palettes.TEXT_PRI))
-        BitmapFonts.drawText(buf, "${rem}S", buf.width - 8, deckTop + 8, palette.colorAt(Palettes.ACCENT_FOCUS), align = BitmapFonts.Align.RIGHT)
+        BitmapFonts.drawText(buf, name, 12, deckTop + 10, palette.colorAt(Palettes.TEXT_PRI), scale = 2)
+        BitmapFonts.drawText(buf, "${rem}S", buf.width - 12, deckTop + 10, palette.colorAt(Palettes.ACCENT_FOCUS), scale = 2, align = BitmapFonts.Align.RIGHT)
 
         val cue = move?.cue ?: ""
-        BitmapFonts.drawWrappedText(buf, cue, cx, deckTop + 24, 164, palette.colorAt(Palettes.TEXT_DIM), maxLines = 2)
+        BitmapFonts.drawWrappedText(buf, cue, cx, deckTop + 31, 332, palette.colorAt(Palettes.TEXT_DIM), lineGap = 2, scale = 2, maxLines = 2)
 
         if (config.proximityGestureEnabled) {
-            BitmapFonts.drawText(buf, "WAVE WHEN DONE", cx, deckTop + 54, palette.colorAt(Palettes.BORDER), align = BitmapFonts.Align.CENTER)
+            BitmapFonts.drawText(buf, "WAVE WHEN DONE", cx, deckTop + 70, palette.colorAt(Palettes.BORDER), scale = 1, align = BitmapFonts.Align.CENTER)
         }
 
-        val btnY = deckTop + 74
-        val pauseLabel = if (snap.paused) "RESUME" else "PAUSE"
-        drawButton(buf, 8, btnY, 64, 32, pauseLabel, Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.PAUSE_RESUME)
-        drawButton(buf, 76, btnY, 44, 32, "SWAP", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.SWAP)
-        drawButton(buf, 124, btnY, 48, 32, "DONE", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.DONE)
+        val btnY = deckTop + 84
+        val pauseLabel = if (snap.paused) "GO" else "PAUSE"
+        drawComicButton(buf, 8, btnY, 122, 52, pauseLabel, Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.PAUSE_RESUME)
+        drawComicButton(buf, 138, btnY, 96, 52, "SWAP", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.SWAP)
+        drawComicButton(buf, 242, btnY, 110, 52, "DONE", Palettes.ACCENT_MOVE, Palettes.OUTLINE, palette, HitAction.DONE)
     }
 
     private fun drawCompleteDeck(
@@ -374,9 +431,9 @@ class CoachRenderer {
     ) {
         val cx = buf.width / 2
         val zoneLabel = snap.completedZone?.label ?: "MOVE"
-        BitmapFonts.drawText(buf, "$zoneLabel +1", cx, deckTop + 18, palette.colorAt(Palettes.ACCENT_MOVE), align = BitmapFonts.Align.CENTER)
-        BitmapFonts.drawText(buf, "TOTAL ${snap.log.totalCompleted} TODAY", cx, deckTop + 34, palette.colorAt(Palettes.TEXT_PRI), align = BitmapFonts.Align.CENTER)
-        drawButton(buf, 36, deckTop + 68, 108, 32, "BACK", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.DISMISS_COMPLETE)
+        BitmapFonts.drawText(buf, "$zoneLabel +1", cx, deckTop + 18, palette.colorAt(Palettes.ACCENT_MOVE), scale = 2, align = BitmapFonts.Align.CENTER)
+        BitmapFonts.drawText(buf, "TOTAL ${snap.log.totalCompleted} TODAY", cx, deckTop + 44, palette.colorAt(Palettes.TEXT_PRI), scale = 2, align = BitmapFonts.Align.CENTER)
+        drawComicButton(buf, 70, deckTop + 82, 220, 52, "BACK", Palettes.PROP_MID, Palettes.TEXT_PRI, palette, HitAction.DISMISS_COMPLETE)
     }
 
     private fun drawSettingsOverlay(
@@ -385,15 +442,19 @@ class CoachRenderer {
         palette: Palette
     ) {
         hitTargets.clear()
-        val mx = 8
-        val my = 18
-        val mw = buf.width - 16
-        val mh = buf.height - 32
-        buf.fillRect(mx, my, mw, mh, palette.colorAt(Palettes.CARD_BG))
-        buf.strokeRect(mx, my, mw, mh, palette.colorAt(Palettes.BORDER))
+        val mx = 16
+        val my = 28
+        val mw = buf.width - 32
+        val mh = buf.height - 52
+        val outline = palette.colorAt(Palettes.OUTLINE)
 
-        BitmapFonts.drawText(buf, "SETTINGS", mx + 8, my + 8, palette.colorAt(Palettes.TEXT_PRI))
-        drawButton(buf, mx + mw - 42, my + 4, 36, 16, "X", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.CLOSE_SETTINGS)
+        buf.fillRect(mx + 4, my + 4, mw, mh, outline)
+        buf.fillRect(mx, my, mw, mh, palette.colorAt(Palettes.CARD_BG))
+        buf.strokeRectThick(mx, my, mw, mh, 3, outline)
+        buf.strokeRect(mx + 3, my + 3, mw - 6, mh - 6, palette.colorAt(Palettes.BORDER))
+
+        BitmapFonts.drawText(buf, "SETTINGS", mx + 16, my + 16, palette.colorAt(Palettes.TEXT_PRI), scale = 2)
+        drawComicButton(buf, mx + mw - 72, my + 10, 58, 32, "X", Palettes.PROP_DARK, Palettes.TEXT_PRI, palette, HitAction.CLOSE_SETTINGS)
 
         val rows = listOf(
             Triple("INTERVAL", "${config.intervalMinutes}M", HitAction.SET_INTERVAL),
@@ -406,22 +467,22 @@ class CoachRenderer {
             Triple("AUTO DIM", if (config.autoDimEnabled) "ON" else "OFF", HitAction.SET_AUTODIM)
         )
 
-        var ry = my + 26
-        val rowH = 24
+        var ry = my + 52
+        val rowH = 48
         for ((label, value, action) in rows) {
-            if (ry + rowH > my + mh - 36) break
-            buf.fillRect(mx + 6, ry, mw - 12, rowH - 2, palette.colorAt(Palettes.BG_WALL))
-            buf.strokeRect(mx + 6, ry, mw - 12, rowH - 2, palette.colorAt(Palettes.BORDER))
-            BitmapFonts.drawText(buf, label, mx + 12, ry + 8, palette.colorAt(Palettes.TEXT_DIM))
-            BitmapFonts.drawText(buf, value, mx + mw - 12, ry + 8, palette.colorAt(Palettes.ACCENT_MOVE), align = BitmapFonts.Align.RIGHT)
-            hitTargets.add(HitTarget(action, mx + 6, ry, mw - 12, rowH - 2))
+            if (ry + rowH > my + mh - 66) break
+            buf.fillRect(mx + 12, ry, mw - 24, rowH - 6, palette.colorAt(Palettes.BG_WALL))
+            buf.strokeRectThick(mx + 12, ry, mw - 24, rowH - 6, 2, palette.colorAt(Palettes.BORDER))
+            BitmapFonts.drawText(buf, label, mx + 22, ry + 14, palette.colorAt(Palettes.TEXT_DIM), scale = 2)
+            BitmapFonts.drawText(buf, value, mx + mw - 22, ry + 14, palette.colorAt(Palettes.ACCENT_MOVE), scale = 2, align = BitmapFonts.Align.RIGHT)
+            hitTargets.add(HitTarget(action, mx + 12, ry, mw - 24, rowH - 6))
             ry += rowH
         }
 
-        drawButton(buf, mx + 6, my + mh - 32, mw - 12, 24, "TEST ALERT", Palettes.ACCENT_ALERT, Palettes.OUTLINE, palette, HitAction.TEST_ALERT)
+        drawComicButton(buf, mx + 12, my + mh - 58, mw - 24, 46, "TEST ALERT", Palettes.ACCENT_ALERT, Palettes.OUTLINE, palette, HitAction.TEST_ALERT)
     }
 
-    private fun drawButton(
+    private fun drawComicButton(
         buf: PixelBuffer,
         x: Int,
         y: Int,
@@ -433,24 +494,33 @@ class CoachRenderer {
         palette: Palette,
         action: HitAction
     ) {
+        val outline = palette.colorAt(Palettes.OUTLINE)
+        buf.fillRect(x + 3, y + 3, w, h, outline)
         buf.fillRoundedRect(x, y, w, h, palette.colorAt(bgSlot))
-        buf.strokeRect(x, y, w, h, palette.colorAt(Palettes.OUTLINE))
+        buf.strokeRectThick(x, y, w, h, 2, outline)
+        val scale = 2
         BitmapFonts.drawText(
             buf,
             label,
             x + w / 2,
-            y + (h - BitmapFonts.LINE_HEIGHT) / 2,
+            y + (h - BitmapFonts.LINE_HEIGHT * scale) / 2,
             palette.colorAt(textSlot),
+            scale = scale,
             align = BitmapFonts.Align.CENTER
         )
         hitTargets.add(HitTarget(action, x, y, w, h))
     }
 
     companion object {
-        const val VIRTUAL_WIDTH = 180
-        const val MIN_VIRTUAL_HEIGHT = 320
-        const val MAX_VIRTUAL_HEIGHT = 400
-        const val HEADER_H = 26
-        const val DECK_H = 116
+        const val VIRTUAL_WIDTH = 360
+        const val MIN_VIRTUAL_HEIGHT = 600
+        const val MAX_VIRTUAL_HEIGHT = 800
+        const val HEADER_H = 44
+        const val DECK_H = 148
+        const val PANEL_MARGIN_X = 8
+        const val PANEL_MARGIN_TOP = 6
+        const val PANEL_MARGIN_BOTTOM = 6
+        const val GROUND_INSET = 16
+        const val CAPTION_CLEARANCE = 34
     }
 }

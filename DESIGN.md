@@ -2,7 +2,7 @@
 
 **Status:** Initial implementation  
 **Target:** Older Android smartphones (`minSdk 21`, portrait stand, zero AndroidX/Compose/Play Services dependencies)  
-**Virtual Framebuffer:** Adaptive `180 × virtualH` (`virtualH ∈ 320..400`) nearest-neighbor integer-scaled  
+**Virtual Framebuffer:** Adaptive `360 × virtualH` (`virtualH ∈ 600..800`) nearest-neighbor integer-scaled  
 
 ---
 
@@ -33,27 +33,28 @@ flowchart TB
 
 ---
 
-## 2. Adaptive Portrait Resolution
+## 2. Adaptive Portrait Resolution & Comic Layout
 
 ```kotlin
-val scale = maxOf(1, minOf(w / 180, h / 320))
-val virtualW = 180
-val virtualH = (h / scale).coerceIn(320, 400)
+val scale = maxOf(1, minOf(w / 360, h / 600))
+val virtualW = 360
+val virtualH = (h / scale).coerceIn(600, 800)
 ```
 
-- **Header:** `y = 0..25` (`HH:MM`, daily completed count or `MOVE!`/`QUIET`, gesture badge `W`).
-- **Stage:** `y = 27 .. virtualH - 117` (framed wall/floor, animated FK rig, phase/countdown bar, celebration particles).
-- **Bottom Deck:** `y = virtualH - 116 .. virtualH - 1` (context-aware deck for `IDLE`, `ALERT`, `ACTIVE`, `COMPLETE`).
-- **Adaptive Frame Pacing:** `4 fps` in `IDLE` (saves power/heat on old SoCs), `24 fps` in `ALERT`, `ACTIVE`, `COMPLETE`, or when Settings overlay is open.
+- **Header:** `y = 0..43` (`scale = 2` crisp `HH:MM`, daily completed count or `MOVE!`/`QUIET`, gesture badge `WAVE`).
+- **Framed Comic Stage Panel:** `y = 45 .. virtualH - 149` (double-rule ink border, subtle halftone strips, floor edge, top-left comic caption box, and giant auto-fitted FK figure filling ~80–88% of available panel width/height).
+- **Bottom Deck:** `y = virtualH - 148 .. virtualH - 1` (single horizontal row of all 7 zone tiles in `IDLE`, bold shadowed comic buttons, `scale = 2` titles & wrapped cues).
+- **Adaptive Frame Pacing:** `4 fps` (`250ms`) in `IDLE`, `~15 fps` (`66ms`) in `ALERT`, `ACTIVE`, `COMPLETE`, or Settings overlay—matching the stepped pose-to-pose comic motion.
 
 ---
 
-## 3. Procedural 2D FK Rig (`com.movecoach.rig`)
+## 3. Procedural 2D FK Rig & Comic Rendering (`com.movecoach.rig`, `RigRasterizer`)
 
 - **Angle convention:** World-space degrees where `0° = straight down (+y)`, `+90° = right (+x)`, `-90° = left (-x)`, `180° / -180° = straight up (-y)`. Neutral upright torso/head segments sit at `180°`.
 - **Mirroring:** `Pose.mirrorX()` negates all angles and `pelvisDx`, swaps L/R limbs, and flips `SIDE_RIGHT ↔ SIDE_LEFT`—giving exact bilateral symmetry for unilateral holds and alternating lunges.
-- **Auto Ground Pin:** When `autoGroundPin = true`, shifts the evaluated skeleton vertically so its lowest joint/foot tip sits flush on `groundY - 2.5px`.
-- **Two-Pass Rasterization:** Pass 1 draws an expanded dark outline capsule silhouette; Pass 2 draws depth-sorted filled limbs (`far arm → far leg → torso + belt → head with directional eye cue → near leg → near arm`), pulsing focus joint ring, and directional `CueArrow`.
+- **Stepped Comic Pose-to-Pose (`sampleComic`):** Holds cleanly on each key pose (`rawT < 0.84`), snaps through one crisp breakdown step (`t = 0.38`) in `0.84..0.92`, and locks onto the target pose (`0.92..1.0`). Emits a halftone `ghostPose` (the cycle's start pose) whenever angular delta exceeds `14°`.
+- **Auto-Fit Scaling (`computeFitTransform`):** Computes the union bounding box across all keyframes (plus `WALL`/`DESK` prop clearances) and scales uniformly up to `5.8×` so every standing, seated, or floor move fills the comic panel centered with zero clipping.
+- **Per-Part Ink & Cel Shading:** Draws each anatomical part in strict depth order with its own scaled ink outline (`far arm → far leg → torso + belt → sculpted head/hair/profile → near leg → near arm`), linearly tapered limbs, 2-tone cel highlights (`TOP_HI`, `PANTS_HI`, `SKIN_HI`), 3-tick comic tension cues, and bold ink-outlined block arrows (hidden in `IDLE`/`COMPLETE`).
 
 ---
 
