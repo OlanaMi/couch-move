@@ -181,8 +181,8 @@ object Skeleton2D {
     const val SHOULDER_HALF_W_THREE_Q = 5.5f
     const val SHOULDER_HALF_W_SIDE = 1.2f
 
-    const val HIP_HALF_W_FRONT = 4.5f
-    const val HIP_HALF_W_THREE_Q = 2.8f
+    const val HIP_HALF_W_FRONT = 3.6f
+    const val HIP_HALF_W_THREE_Q = 2.3f
     const val HIP_HALF_W_SIDE = 0.5f
 
     const val LIMB_PAD = 4.2f

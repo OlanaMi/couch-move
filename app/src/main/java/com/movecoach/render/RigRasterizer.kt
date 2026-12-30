@@ -214,32 +214,56 @@ object RigRasterizer {
             canvas.drawLimbQuad(cuff.x, cuff.y, el.x, el.y, 1.95f * u, 1.85f * u, skinSlot, skinHi, skinSh, partId, capStart = false, capEnd = true)
             canvas.drawLimbQuad(el.x, el.y, wr.x, wr.y, 1.82f * u, 1.48f * u, skinSlot, skinHi, skinSh, partId, capStart = true, capEnd = true)
 
-            // Sculpted hand with palm, thumb notch, and knuckle highlight
-            canvas.fillCircle(wr.x, wr.y, 1.95f * u, skinSlot, partId)
+            // Crisp angular pixel hand (rectangular palm + thumb wedge, no boxing glove!)
             val dx = wr.x - el.x
             val dy = wr.y - el.y
             val len = hypot(dx, dy).coerceAtLeast(0.01f)
             val ux = dx / len
             val uy = dy / len
-            // Thumb bump
+            val pxn = -uy
+            val pyn = ux
+            val palmW = 1.48f * u
+            val palmL = 1.95f * u
+            val tipX = wr.x + ux * palmL
+            val tipY = wr.y + uy * palmL
+            val baseX = wr.x - ux * (0.45f * u)
+            val baseY = wr.y - uy * (0.45f * u)
+            canvas.fillQuad(
+                baseX + pxn * palmW, baseY + pyn * palmW,
+                baseX - pxn * palmW, baseY - pyn * palmW,
+                tipX - pxn * (palmW * 0.88f), tipY - pyn * (palmW * 0.88f),
+                tipX + pxn * (palmW * 0.88f), tipY + pyn * (palmW * 0.88f),
+                skinSlot, partId
+            )
+            // Angled thumb wedge
             val thumbDir = if (shoulderId == JointId.L_SHOULDER) 1f else -1f
-            val tx = wr.x - uy * (1.35f * u) * thumbDir + ux * (0.25f * u)
-            val ty = wr.y + ux * (1.35f * u) * thumbDir + uy * (0.25f * u)
-            canvas.fillCircle(tx, ty, 0.90f * u, skinSlot, partId)
+            val tx0 = baseX - pxn * palmW * thumbDir
+            val ty0 = baseY - pyn * palmW * thumbDir
+            val tx1 = (baseX + tipX) * 0.5f - pxn * (palmW + 0.95f * u) * thumbDir
+            val ty1 = (baseY + tipY) * 0.5f - pyn * (palmW + 0.95f * u) * thumbDir
+            val tx2 = tipX - pxn * (palmW * 0.65f) * thumbDir
+            val ty2 = tipY - pyn * (palmW * 0.65f) * thumbDir
+            canvas.fillTriangle(tx0, ty0, tx1, ty1, tx2, ty2, skinSlot, partId)
             if (!isFar) {
-                canvas.fillCircle(wr.x - ux * 0.4f * u - 0.5f * u, wr.y - uy * 0.4f * u - 0.5f * u, 0.65f * u, Palettes.SKIN_HI, partId)
-                // Subtle finger crease
-                canvas.setPixel((wr.x + ux * 1.0f * u).roundToInt(), (wr.y + uy * 1.0f * u).roundToInt(), Palettes.SKIN_FAR, partId)
+                canvas.fillQuad(
+                    wr.x + pxn * (palmW * 0.25f), wr.y + pyn * (palmW * 0.25f),
+                    wr.x + pxn * (palmW * 0.80f), wr.y + pyn * (palmW * 0.80f),
+                    tipX - ux * (0.4f * u) + pxn * (palmW * 0.72f), tipY - uy * (0.4f * u) + pyn * (palmW * 0.72f),
+                    tipX - ux * (0.4f * u) + pxn * (palmW * 0.22f), tipY - uy * (0.4f * u) + pyn * (palmW * 0.22f),
+                    Palettes.SKIN_HI, partId
+                )
             }
 
-            // Fitted short sleeve + crisp 1-art-px cuff seam
-            canvas.drawLimbQuad(sh.x, sh.y, cuff.x, cuff.y, 2.45f * u, 2.15f * u, sleeveSlot, sleeveHi, 0, partId, capStart = true, capEnd = false)
+            // Fitted short sleeve (no round shoulder-pad dome!) + crisp cuff seam
+            val shStart = Vec2(sh.x + (el.x - sh.x) * 0.04f, sh.y + (el.y - sh.y) * 0.04f)
+            canvas.drawLimbQuad(shStart.x, shStart.y, cuff.x, cuff.y, 1.98f * u, 1.88f * u, sleeveSlot, sleeveHi, 0, partId, capStart = false, capEnd = false)
             if (!isFar) {
-                val nx = -(el.y - sh.y) / hypot(el.x - sh.x, el.y - sh.y).coerceAtLeast(0.01f)
-                val ny = (el.x - sh.x) / hypot(el.x - sh.x, el.y - sh.y).coerceAtLeast(0.01f)
+                val nLen = hypot(el.x - sh.x, el.y - sh.y).coerceAtLeast(0.01f)
+                val nx = -(el.y - sh.y) / nLen
+                val ny = (el.x - sh.x) / nLen
                 canvas.drawLimbQuad(
-                    cuff.x - nx * 2.0f * u, cuff.y - ny * 2.0f * u,
-                    cuff.x + nx * 2.0f * u, cuff.y + ny * 2.0f * u,
+                    cuff.x - nx * 1.85f * u, cuff.y - ny * 1.85f * u,
+                    cuff.x + nx * 1.85f * u, cuff.y + ny * 1.85f * u,
                     0.45f, 0.45f, Palettes.OUTLINE, 0, 0, partId, capStart = false, capEnd = false
                 )
             }
@@ -253,8 +277,9 @@ object RigRasterizer {
             val pantsHi = if (isFar) 0 else Palettes.PANTS_HI
             val pantsSh = if (isFar) 0 else Palettes.PANTS_FAR
 
-            canvas.drawLimbQuad(hip.x, hip.y, knee.x, knee.y, 2.85f * u, 2.38f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = true, capEnd = true)
-            canvas.drawLimbQuad(knee.x, knee.y, ankle.x, ankle.y, 2.35f * u, 1.92f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = true, capEnd = true)
+            // Flush straight athletic thigh/calf (no round hip bulge!)
+            canvas.drawLimbQuad(hip.x, hip.y, knee.x, knee.y, 2.28f * u, 1.98f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = false, capEnd = true)
+            canvas.drawLimbQuad(knee.x, knee.y, ankle.x, ankle.y, 1.96f * u, 1.72f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = true, capEnd = true)
 
             // Crisp ankle jogger cuff fold
             if (!isFar) {
@@ -317,15 +342,36 @@ object RigRasterizer {
             Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 3.9f
         } * u
 
-        // Pelvis/hips joggers block (flat seated underside)
-        canvas.drawLimbQuad(pel.x, pel.y, lum.x, lum.y, waistHalfW, waistHalfW, Palettes.PANTS_NEAR, Palettes.PANTS_HI, Palettes.PANTS_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
+        // Straight athletic pelvis block flush with jacket hem & upper thighs
+        val hipBlockW = when (skel.facing) {
+            Facing.FRONT -> 5.9f
+            Facing.THREE_QUARTER -> 4.6f
+            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 3.6f
+        } * u
+        canvas.drawLimbQuad(pel.x, pel.y, lum.x, lum.y, hipBlockW, waistHalfW, Palettes.PANTS_NEAR, Palettes.PANTS_HI, Palettes.PANTS_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
 
         // Athletic jacket down to hip line
         val hemPos = Vec2(
             lum.x + (pel.x - lum.x) * 0.55f,
             lum.y + (pel.y - lum.y) * 0.55f
         )
-        canvas.drawLimbQuad(hemPos.x, hemPos.y, ch.x, ch.y, waistHalfW + 0.35f * u, chestHalfW, Palettes.TOP_NEAR, Palettes.TOP_HI, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
+        canvas.drawLimbQuad(hemPos.x, hemPos.y, ch.x, ch.y, waistHalfW + 0.2f * u, chestHalfW, Palettes.TOP_NEAR, Palettes.TOP_HI, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
+
+        // Sloping trapezius / shoulder yoke joining neck cleanly into torso (axis-aligned, upright only!)
+        val torsoDx = ch.x - lum.x
+        val torsoDy = ch.y - lum.y
+        val isMostlyUpright = abs(torsoDx) < abs(torsoDy) * 0.25f
+        if ((skel.facing == Facing.FRONT || skel.facing == Facing.THREE_QUARTER) && isMostlyUpright) {
+            val lSh = art(JointId.L_SHOULDER)
+            val rSh = art(JointId.R_SHOULDER)
+            canvas.fillQuad(
+                ch.x - 2.3f * u, ch.y - 1.1f * u,
+                ch.x + 2.3f * u, ch.y - 1.1f * u,
+                rSh.x - 0.6f * u, rSh.y + 0.1f * u,
+                lSh.x + 0.6f * u, lSh.y + 0.1f * u,
+                Palettes.TOP_HI, SpriteCanvas.PART_TORSO
+            )
+        }
 
         // High-detail jacket tailoring: collar lapels, shoulder yokes, pockets, zipper & hem
         val hemY = hemPos.y.roundToInt()
