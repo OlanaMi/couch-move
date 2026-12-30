@@ -319,6 +319,7 @@ class SpriteCanvas(
 
     /**
      * Blits this art-pixel grid to [dst] using exact integer [intScale] x [intScale] blocks.
+     * Fast path for `intScale == 2` writes directly into [PixelBuffer.pixels].
      */
     fun blitScaled(
         dst: PixelBuffer,
@@ -329,6 +330,39 @@ class SpriteCanvas(
         halftoneGhost: Boolean = false
     ) {
         val ghostArgb = palette.colorAt(Palettes.GHOST_FILL)
+        if (intScale == 2 && !halftoneGhost) {
+            val dw = dst.width
+            val dh = dst.height
+            val out = dst.pixels
+            for (y in 0 until height) {
+                val py = originY + (y shl 1)
+                if (py + 1 < 0 || py >= dh) continue
+                val row = y * width
+                val r0 = py * dw
+                val r1 = r0 + dw
+                val draw0 = py >= 0
+                val draw1 = py + 1 < dh
+                for (x in 0 until width) {
+                    val slot = colorSlots[row + x]
+                    if (slot == 0) continue
+                    val px = originX + (x shl 1)
+                    if (px + 1 < 0 || px >= dw) continue
+                    val argb = palette.colorAt(slot)
+                    val p0 = px >= 0
+                    val p1 = px + 1 < dw
+                    if (draw0) {
+                        if (p0) out[r0 + px] = argb
+                        if (p1) out[r0 + px + 1] = argb
+                    }
+                    if (draw1) {
+                        if (p0) out[r1 + px] = argb
+                        if (p1) out[r1 + px + 1] = argb
+                    }
+                }
+            }
+            return
+        }
+
         for (y in 0 until height) {
             val row = y * width
             val py = originY + y * intScale

@@ -521,6 +521,6 @@ class CoachRenderer {
         const val PANEL_MARGIN_TOP = 6
         const val PANEL_MARGIN_BOTTOM = 6
         const val GROUND_INSET = 16
-        const val CAPTION_CLEARANCE = 34
+        const val CAPTION_CLEARANCE = 26
     }
 }

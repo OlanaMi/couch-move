@@ -6,7 +6,7 @@ See [DESIGN.md](DESIGN.md) for architecture, rig math, scheduler design, and sta
 
 ## Features
 - **28 Curated Movements:** 8 seated desk drills, 8 standing mobility stretches, 6 standing micro-strength "exercise snacks", 4 floor mat drills, and 2 eye/breath resets (`20-20-20` & `Box Breathing`).
-- **Comic-Style 2D FK Pixel Rig:** Adaptive nearest-neighbor portrait grid (`360 × virtualH`, `virtualH ∈ 600..800`) auto-fitted so every figure fills the framed comic panel with stepped pose-to-pose motion, halftone ghost afterimages, per-part ink outlines, tapered limbs, cel highlights, and bold block motion arrows.
+- **High-Res RPG Pixel-Art Rig:** Crisp `2×2` art-pixel sprite grid on `360 × virtualH` (`virtualH ∈ 600..800`) auto-fitted to fill ~90% of the comic panel with zero blur, native-resolution tousled silver-haired `PixelHeadRenderer`, material-aware sel-out outlines, stepped pose-to-pose motion, halftone ghost afterimages, and bold block motion arrows.
 - **Coverage-Balancing Scheduler:** Tracks daily completions across 7 body zones (`NCK`, `SHD`, `WRS`, `SPN`, `HIP`, `LEG`, `EYE`) and weights selections away from recently hit zones and skipped moves.
 - **Touch-Free Wave Gestures:** Optional proximity-sensor wave (`40–900 ms` pulse) starts a due break from `ALERT` and completes an active move (after 3 s)—ignored in `IDLE` to avoid accidental desk-reach triggers.
 - **Zero-Asset PCM Chimes:** Soft felt-mallet synthesized chimes for `ALERT`, `START`, `SWITCH`, and `COMPLETE` with a 180 ms speaker-amp wake pad.

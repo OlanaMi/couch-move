@@ -291,8 +291,13 @@ object PoseEvaluator {
     }
 
     /**
-     * Computes an **exact integer upscale** factor (`3..8`) and horizontal center offset
-     * across all keyframes of [choreography] (including prop clearances for WALL/DESK/CHAIR).
+     * Computes a continuous stage-filling scale (virtual pixels per skeleton unit) and
+     * horizontal center offset across all keyframes of [choreography] (including prop
+     * clearances for WALL/DESK/CHAIR).
+     *
+     * Because [com.movecoach.render.RigRasterizer] blits at a fixed crisp `ART_PIXEL_SCALE = 2`
+     * (1 art-pixel = 2x2 virtual pixels), continuous `fitScale` eliminates integer-step
+     * underfill while keeping every rendered art-pixel razor-sharp with zero blur.
      */
     fun computeFitTransform(
         choreography: MoveChoreography,
@@ -341,9 +346,8 @@ object PoseEvaluator {
         val rawW = (uMaxX - uMinX).coerceAtLeast(16f)
         val rawH = (uMaxY - uMinY).coerceAtLeast(24f)
         val scaleW = (availW * 0.90f) / rawW
-        val scaleH = (availH * 0.90f) / rawH
-        val intScale = floor(min(scaleW, scaleH)).toInt().coerceIn(3, 8)
-        val fitScale = intScale.toFloat()
+        val scaleH = (availH * 0.92f) / rawH
+        val fitScale = min(scaleW, scaleH).coerceIn(4.0f, 11.5f)
         val centerOffsetX = -0.5f * (uMinX + uMaxX) * fitScale
         return StageFit(scale = fitScale, centerOffsetX = centerOffsetX)
     }

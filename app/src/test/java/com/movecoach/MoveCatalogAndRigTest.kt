@@ -3,8 +3,11 @@ package com.movecoach
 import com.movecoach.core.MoveCatalog
 import com.movecoach.render.BitmapFonts
 import com.movecoach.render.CoachRenderer
-import com.movecoach.render.HeadSprites
+import com.movecoach.render.Palettes
+import com.movecoach.render.PixelHeadRenderer
 import com.movecoach.render.RigRasterizer
+import com.movecoach.render.SpriteCanvas
+import com.movecoach.rig.Facing
 import com.movecoach.rig.MoveChoreographies
 import com.movecoach.rig.PoseEvaluator
 import org.junit.Assert.assertEquals
@@ -115,12 +118,12 @@ class MoveCatalogAndRigTest {
                         }
                     }
 
-                    // Ensure auto-fitted figure actually fills the comic stage panel
+                    // Ensure auto-fitted figure strongly fills the comic stage panel
                     val fillW = (uMaxX - uMinX) / availW
                     val fillH = (uMaxY - uMinY) / availH
                     assertTrue(
                         "$id (H=$virtualH mirror=$mirrored) underfills stage: fillW=$fillW fillH=$fillH scale=${fit.scale}",
-                        fillW >= 0.45f || fillH >= 0.58f
+                        fillW >= 0.50f || fillH >= 0.68f
                     )
                 }
             }
@@ -128,23 +131,25 @@ class MoveCatalogAndRigTest {
     }
 
     @Test
-    fun headSpritesAreValidRectangularAsciiGridsWithValidLegend() {
-        val allSprites = mapOf(
-            "FRONT" to HeadSprites.FRONT,
-            "SIDE_RIGHT" to HeadSprites.SIDE_RIGHT,
-            "THREE_QUARTER" to HeadSprites.THREE_QUARTER
+    fun pixelHeadRendererDrawsDistinctFaceHairAndEyesAcrossAllFacings() {
+        val requiredSlots = listOf(
+            Palettes.SKIN_NEAR,
+            Palettes.HAIR_HI,
+            Palettes.HAIR_MID,
+            Palettes.EYE_IRIS,
+            Palettes.EYE_PUPIL,
+            Palettes.EYE_GLINT
         )
-        for ((name, rows) in allSprites) {
-            assertEquals("$name height", 22, rows.size)
-            for (r in rows.indices) {
-                assertEquals("$name row $r width", 22, rows[r].length)
-                for (c in rows[r].indices) {
-                    val ch = rows[r][c]
-                    assertTrue(
-                        "$name unknown char '$ch' at ($c, $r)",
-                        HeadSprites.LEGEND.containsKey(ch)
-                    )
+        for (facing in Facing.values()) {
+            for (tilt in listOf(0f, -18f, 18f)) {
+                val canvas = SpriteCanvas(96, 96)
+                PixelHeadRenderer.drawHead(canvas, 48f, 52f, 28f, facing, tilt)
+                canvas.applyMorphologicalOutline()
+                val slotSet = canvas.colorSlots.toSet()
+                for (slot in requiredSlots) {
+                    assertTrue("Missing slot $slot for facing=$facing tilt=$tilt", slot in slotSet)
                 }
+                assertTrue("Expected sel-out pixels for facing=$facing tilt=$tilt", canvas.countOutlinePixels() > 150)
             }
         }
     }
@@ -153,11 +158,11 @@ class MoveCatalogAndRigTest {
     fun morphologicalOutlineProducesSelOutBorderPixels() {
         val choreo = MoveChoreographies.IDLE_BREATHE
         val sample = PoseEvaluator.sampleComic(choreo, 0f, false)
-        val skel = PoseEvaluator.evaluate(sample.pose, 180f, 500f, scale = 5f)
-        val (canvas, _, _) = RigRasterizer.buildCharacterSprite(skel, intScale = 5, withOutline = true)
+        val skel = PoseEvaluator.evaluate(sample.pose, 180f, 500f, scale = 8.5f)
+        val (canvas, _, _) = RigRasterizer.buildCharacterSprite(skel, intScale = RigRasterizer.ART_PIXEL_SCALE, withOutline = true)
         assertTrue(
-            "Expected morphological exterior outline pixels",
-            canvas.countOutlinePixels() > 100
+            "Expected high-res morphological exterior outline pixels (got ${canvas.countOutlinePixels()})",
+            canvas.countOutlinePixels() > 350
         )
     }
 
