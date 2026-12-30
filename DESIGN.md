@@ -51,10 +51,11 @@ val virtualH = (h / scale).coerceIn(600, 800)
 ## 3. Procedural 2D FK Rig & Comic Rendering (`com.movecoach.rig`, `RigRasterizer`)
 
 - **Angle convention:** World-space degrees where `0° = straight down (+y)`, `+90° = right (+x)`, `-90° = left (-x)`, `180° / -180° = straight up (-y)`. Neutral upright torso/head segments sit at `180°`.
-- **Mirroring:** `Pose.mirrorX()` negates all angles and `pelvisDx`, swaps L/R limbs, and flips `SIDE_RIGHT ↔ SIDE_LEFT`—giving exact bilateral symmetry for unilateral holds and alternating lunges.
+- **Natural RPG Proportions (~3.4 Heads Tall):** Compact ~58 art-pixel standing height with flat grounded feet (`±90°` horizontally, zero ballet-toe tilt), athletic tactical vest, dark fitted sleeves/joggers, crisp white sock bands, and flat sneakers.
+- **Exact Integer Auto-Fit (`computeFitTransform`):** Computes the union bounding box across all keyframes (plus `WALL`/`DESK`/`CHAIR` clearances) and picks an exact integer upscale `intScale ∈ [3, 8]` so every art-pixel blits as a razor-sharp `N×N` square block filling the comic panel centered with zero clipping.
+- **Dedicated Pixel-Art Sprite Engine (`SpriteCanvas` + `HeadSprites`):** Straight-edged limb quads (`drawLimbQuad`) with 1-art-px directional highlights/shadows and handcrafted `22×22` ASCII head sprites (`FRONT`, `SIDE_RIGHT`/`SIDE_LEFT`, `THREE_QUARTER` with multi-tone tousled silver hair & blue-teal eyes).
+- **Material-Aware Morphological Outline (Sel-Out):** 4-connected exterior outline picks warm brown around skin, dark slate around hair, and deep charcoal around clothes/shoes, plus selective internal seam lines only where non-adjacent foreground parts overlap (`NEAR_ARM` over torso/head, `HEAD` over torso, `NEAR_LEG` over `FAR_LEG`) — zero ball-joint rings.
 - **Stepped Comic Pose-to-Pose (`sampleComic`):** Holds cleanly on each key pose (`rawT < 0.84`), snaps through one crisp breakdown step (`t = 0.38`) in `0.84..0.92`, and locks onto the target pose (`0.92..1.0`). Emits a halftone `ghostPose` (the cycle's start pose) whenever angular delta exceeds `14°`.
-- **Auto-Fit Scaling (`computeFitTransform`):** Computes the union bounding box across all keyframes (plus `WALL`/`DESK` prop clearances) and scales uniformly up to `5.8×` so every standing, seated, or floor move fills the comic panel centered with zero clipping.
-- **Per-Part Ink & Cel Shading:** Draws each anatomical part in strict depth order with its own scaled ink outline (`far arm → far leg → torso + belt → sculpted head/hair/profile → near leg → near arm`), linearly tapered limbs, 2-tone cel highlights (`TOP_HI`, `PANTS_HI`, `SKIN_HI`), 3-tick comic tension cues, and bold ink-outlined block arrows (hidden in `IDLE`/`COMPLETE`).
 
 ---
 

@@ -40,6 +40,20 @@ object Palettes {
     const val SKIN_HI = 28
     const val GHOST_FILL = 29
 
+    // Dedicated RPG pixel-art shading & sel-out slots
+    const val SKIN_OUTLINE = 30
+    const val HAIR_HI = 31
+    const val HAIR_MID = 32
+    const val HAIR_DARK = 33
+    const val HAIR_OUTLINE = 34
+    const val EYE_IRIS = 35
+    const val EYE_PUPIL = 36
+    const val EYE_GLINT = 37
+    const val SOCK_LIGHT = 38
+    const val SHOE_SOLE = 39
+    const val SLEEVE_DARK = 40
+    const val SLEEVE_HI = 41
+
     private fun rgb(hex: Int): Int = (0xFF shl 24) or (hex and 0xFFFFFF)
 
     val WORKSHOP_DAY = Palette(
@@ -47,35 +61,47 @@ object Palettes {
         displayName = "Workshop",
         colors = intArrayOf(
             0x00000000,         // 0: transparent
-            rgb(0x111520),      // 1: BG_WALL
-            rgb(0x181E2E),      // 2: BG_SEAM
-            rgb(0x1D2332),      // 3: FLOOR_BASE
-            rgb(0x313A52),      // 4: FLOOR_EDGE
-            rgb(0x141926),      // 5: CARD_BG
-            rgb(0x3A4560),      // 6: BORDER
-            rgb(0x07090E),      // 7: OUTLINE (deep comic ink)
-            rgb(0xEAEFF7),      // 8: TEXT_PRI
-            rgb(0x8896B0),      // 9: TEXT_DIM
-            rgb(0x283044),      // 10: PROP_DARK
-            rgb(0x46526E),      // 11: PROP_MID
-            rgb(0x7080A2),      // 12: PROP_LIGHT
-            rgb(0xF1C29B),      // 13: SKIN_NEAR
-            rgb(0xB98C69),      // 14: SKIN_FAR
-            rgb(0xE87A24),      // 15: TOP_NEAR (warm workshop orange)
-            rgb(0x9E4E14),      // 16: TOP_FAR
-            rgb(0x38506E),      // 17: PANTS_NEAR
-            rgb(0x243449),      // 18: PANTS_FAR
-            rgb(0x40332E),      // 19: SHOE
-            rgb(0x64C27B),      // 20: ACCENT_MOVE (sage green)
+            rgb(0x181D2B),      // 1: BG_WALL (lifted so dark far legs read clearly!)
+            rgb(0x202738),      // 2: BG_SEAM
+            rgb(0x242C40),      // 3: FLOOR_BASE
+            rgb(0x3D4A68),      // 4: FLOOR_EDGE
+            rgb(0x161B29),      // 5: CARD_BG
+            rgb(0x3B4763),      // 6: BORDER
+            rgb(0x0B0E14),      // 7: OUTLINE (deep charcoal ink)
+            rgb(0xEEF2F8),      // 8: TEXT_PRI
+            rgb(0x8D9BB5),      // 9: TEXT_DIM
+            rgb(0x2E384F),      // 10: PROP_DARK
+            rgb(0x4C5A78),      // 11: PROP_MID
+            rgb(0x7A8BAD),      // 12: PROP_LIGHT
+            rgb(0xF0C29A),      // 13: SKIN_NEAR (warm peach)
+            rgb(0xC99067),      // 14: SKIN_FAR (warm shaded skin)
+            rgb(0x5A7363),      // 15: TOP_NEAR (muted sage-olive jacket)
+            rgb(0x384A3F),      // 16: TOP_FAR (jacket shadow)
+            rgb(0x334059),      // 17: PANTS_NEAR (slate-indigo athletic joggers)
+            rgb(0x222D42),      // 18: PANTS_FAR (distinct from BG_WALL!)
+            rgb(0x1E232E),      // 19: SHOE (dark sneaker)
+            rgb(0x64C27B),      // 20: ACCENT_MOVE
             rgb(0x224A2E),      // 21: ACCENT_MOVE_DIM
-            rgb(0xFFD24A),      // 22: ACCENT_FOCUS (bright amber focus)
+            rgb(0xFFD24A),      // 22: ACCENT_FOCUS
             rgb(0xFFAE2B),      // 23: ACCENT_ALERT
             rgb(0xE86A38),      // 24: ACCENT_STRENGTH
-            rgb(0x52B2D4),      // 25: ACCENT_RESET (calm teal)
-            rgb(0xFFAA52),      // 26: TOP_HI (cel highlight)
-            rgb(0x587AA4),      // 27: PANTS_HI (cel highlight)
-            rgb(0xFFDFC4),      // 28: SKIN_HI (rim highlight)
-            rgb(0x2C3752)       // 29: GHOST_FILL (comic afterimage)
+            rgb(0x52B2D4),      // 25: ACCENT_RESET
+            rgb(0x7E9C89),      // 26: TOP_HI (jacket highlight)
+            rgb(0x4E6182),      // 27: PANTS_HI (joggers highlight)
+            rgb(0xFCE0C5),      // 28: SKIN_HI (skin highlight)
+            rgb(0x354566),      // 29: GHOST_FILL (comic afterimage)
+            rgb(0x5E3622),      // 30: SKIN_OUTLINE (warm brown sel-out)
+            rgb(0xEEF3F9),      // 31: HAIR_HI (bright silver-white)
+            rgb(0xB5C2D4),      // 32: HAIR_MID (silver slate)
+            rgb(0x6D7B91),      // 33: HAIR_DARK (slate shadow)
+            rgb(0x232A38),      // 34: HAIR_OUTLINE
+            rgb(0x3DA8D9),      // 35: EYE_IRIS (crisp blue-teal)
+            rgb(0x122438),      // 36: EYE_PUPIL
+            rgb(0xFFFFFF),      // 37: EYE_GLINT
+            rgb(0xDCE4F0),      // 38: SOCK_LIGHT (crisp sock band)
+            rgb(0x8894AB),      // 39: SHOE_SOLE
+            rgb(0x293342),      // 40: SLEEVE_DARK (fitted dark slate sleeve)
+            rgb(0x455369)       // 41: SLEEVE_HI
         )
     )
 
@@ -96,23 +122,35 @@ object Palettes {
             rgb(0x1F1308),
             rgb(0x38230E),
             rgb(0x5E3C1A),
-            rgb(0xB37E49),
-            rgb(0x754F2C),
-            rgb(0xC96F1C),
-            rgb(0x7A3F0D),
-            rgb(0x593618),
-            rgb(0x331E0C),
-            rgb(0x2E1B0C),
+            rgb(0xC2894E),      // SKIN_NEAR
+            rgb(0x875A2D),      // SKIN_FAR
+            rgb(0x7A542B),      // TOP_NEAR
+            rgb(0x472F16),      // TOP_FAR
+            rgb(0x302010),      // PANTS_NEAR
+            rgb(0x1A1108),      // PANTS_FAR
+            rgb(0x211509),      // SHOE
             rgb(0xD98B2B),
             rgb(0x42260A),
             rgb(0xFFD080),
             rgb(0xE8942E),
             rgb(0xC9591E),
             rgb(0xB87F3B),
-            rgb(0xF09B43),      // 26: TOP_HI
-            rgb(0x825024),      // 27: PANTS_HI
-            rgb(0xD69F67),      // 28: SKIN_HI
-            rgb(0x2B1C0E)       // 29: GHOST_FILL
+            rgb(0xA6763E),      // TOP_HI
+            rgb(0x4F351C),      // PANTS_HI
+            rgb(0xE3AC6F),      // SKIN_HI
+            rgb(0x2B1C0E),      // GHOST_FILL
+            rgb(0x422710),      // SKIN_OUTLINE
+            rgb(0xF7D7A6),      // HAIR_HI
+            rgb(0xC49A60),      // HAIR_MID
+            rgb(0x785932),      // HAIR_DARK
+            rgb(0x291B0C),      // HAIR_OUTLINE
+            rgb(0xE8A848),      // EYE_IRIS
+            rgb(0x241405),      // EYE_PUPIL
+            rgb(0xFFF0CC),      // EYE_GLINT
+            rgb(0xCC9E62),      // SOCK_LIGHT
+            rgb(0x785732),      // SHOE_SOLE
+            rgb(0x24170B),      // SLEEVE_DARK
+            rgb(0x422C16)       // SLEEVE_HI
         )
     )
 
@@ -133,23 +171,35 @@ object Palettes {
             rgb(0x1F0808),
             rgb(0x381010),
             rgb(0x611D1D),
-            rgb(0xA64B4B),
-            rgb(0x6B2E2E),
-            rgb(0xC23030),
-            rgb(0x701919),
-            rgb(0x4D1717),
-            rgb(0x2B0C0C),
-            rgb(0x260A0A),
+            rgb(0xB55757),      // SKIN_NEAR
+            rgb(0x7A3434),      // SKIN_FAR
+            rgb(0x6E2727),      // TOP_NEAR
+            rgb(0x401414),      // TOP_FAR
+            rgb(0x2E1010),      // PANTS_NEAR
+            rgb(0x1A0808),      // PANTS_FAR
+            rgb(0x210A0A),      // SHOE
             rgb(0xD9483B),
             rgb(0x3D120F),
             rgb(0xFF9C94),
             rgb(0xE65050),
             rgb(0xC22D2D),
             rgb(0xB85656),
-            rgb(0xE85A5A),      // 26: TOP_HI
-            rgb(0x732828),      // 27: PANTS_HI
-            rgb(0xCC6C6C),      // 28: SKIN_HI
-            rgb(0x2B0D0D)       // 29: GHOST_FILL
+            rgb(0x9C3D3D),      // TOP_HI
+            rgb(0x4D1B1B),      // PANTS_HI
+            rgb(0xD97777),      // SKIN_HI
+            rgb(0x2B0D0D),      // GHOST_FILL
+            rgb(0x3B1414),      // SKIN_OUTLINE
+            rgb(0xF5B5B5),      // HAIR_HI
+            rgb(0xBA7272),      // HAIR_MID
+            rgb(0x703C3C),      // HAIR_DARK
+            rgb(0x260D0D),      // HAIR_OUTLINE
+            rgb(0xF08A8A),      // EYE_IRIS
+            rgb(0x240707),      // EYE_PUPIL
+            rgb(0xFFD6D6),      // EYE_GLINT
+            rgb(0xC77F7F),      // SOCK_LIGHT
+            rgb(0x733B3B),      // SHOE_SOLE
+            rgb(0x240B0B),      // SLEEVE_DARK
+            rgb(0x401717)       // SLEEVE_HI
         )
     )
 
@@ -170,23 +220,35 @@ object Palettes {
             rgb(0x0E2417),
             rgb(0x1A4229),
             rgb(0x2F7548),
-            rgb(0x8CF5AE),
-            rgb(0x4DA369),
-            rgb(0x42D16F),
-            rgb(0x21703B),
-            rgb(0x1E5E35),
-            rgb(0x11361E),
-            rgb(0x102B19),
+            rgb(0x8CF5AE),      // SKIN_NEAR
+            rgb(0x4DA369),      // SKIN_FAR
+            rgb(0x2E7D4A),      // TOP_NEAR
+            rgb(0x184729),      // TOP_FAR
+            rgb(0x133821),      // PANTS_NEAR
+            rgb(0x091F12),      // PANTS_FAR
+            rgb(0x0D2416),      // SHOE
             rgb(0x6AF28C),
             rgb(0x144021),
             rgb(0xD9FFE2),
             rgb(0xA2F765),
             rgb(0x47E0A0),
             rgb(0x5CE6C6),
-            rgb(0x8AF5AA),      // 26: TOP_HI
-            rgb(0x368F56),      // 27: PANTS_HI
-            rgb(0xC2FFD6),      // 28: SKIN_HI
-            rgb(0x143822)       // 29: GHOST_FILL
+            rgb(0x4FBA73),      // TOP_HI
+            rgb(0x235937),      // PANTS_HI
+            rgb(0xC7FFD9),      // SKIN_HI
+            rgb(0x143822),      // GHOST_FILL
+            rgb(0x154024),      // SKIN_OUTLINE
+            rgb(0xE0FFEA),      // HAIR_HI
+            rgb(0x90DBA8),      // HAIR_MID
+            rgb(0x468A5D),      // HAIR_DARK
+            rgb(0x0D2917),      // HAIR_OUTLINE
+            rgb(0x6AF2E0),      // EYE_IRIS
+            rgb(0x051F14),      // EYE_PUPIL
+            rgb(0xFFFFFF),      // EYE_GLINT
+            rgb(0xBDFAD0),      // SOCK_LIGHT
+            rgb(0x4A9965),      // SHOE_SOLE
+            rgb(0x0E2618),      // SLEEVE_DARK
+            rgb(0x1E4A30)       // SLEEVE_HI
         )
     )
 

@@ -3,6 +3,7 @@ package com.movecoach.rig
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -76,14 +77,14 @@ data class Pose(
     val spine: Float = 180f,
     val chest: Float = 180f,
     val head: Float = 180f,
-    val lUpperArm: Float = -12f,
-    val lForearm: Float = -6f,
-    val rUpperArm: Float = 12f,
-    val rForearm: Float = 6f,
-    val lThigh: Float = -6f,
-    val lShin: Float = -2f,
-    val rThigh: Float = 6f,
-    val rShin: Float = 2f,
+    val lUpperArm: Float = -8f,
+    val lForearm: Float = -3f,
+    val rUpperArm: Float = 8f,
+    val rForearm: Float = 3f,
+    val lThigh: Float = -3f,
+    val lShin: Float = 0f,
+    val rThigh: Float = 3f,
+    val rShin: Float = 0f,
     val pelvisDx: Float = 0f,
     val pelvisDy: Float = 0f,
     val facing: Facing = Facing.FRONT,
@@ -149,6 +150,7 @@ data class EvaluatedSkeleton(
     val facing: Facing,
     val cueArrow: CueArrow,
     val headRadius: Float,
+    val headAngleDeg: Float,
     val scale: Float,
     val minX: Float,
     val maxX: Float,
@@ -158,28 +160,32 @@ data class EvaluatedSkeleton(
     fun joint(id: JointId): Vec2 = joints.getValue(id)
 }
 
+/**
+ * Natural ~3.4-head RPG pixel-art proportions (~58 art-pixels standing height).
+ * Exact integer upscaling (3x..8x) fills the 360x(600..800) comic stage crisply.
+ */
 object Skeleton2D {
-    const val LEN_LUMBAR = 10f
-    const val LEN_CHEST = 12f
-    const val LEN_NECK = 4f
-    const val LEN_HEAD_OFFSET = 8f
-    const val HEAD_RADIUS = 5.6f
+    const val LEN_LUMBAR = 6.5f
+    const val LEN_CHEST = 8.5f
+    const val LEN_NECK = 2.5f
+    const val LEN_HEAD_OFFSET = 9.5f
+    const val HEAD_RADIUS = 10.5f
 
-    const val LEN_UPPER_ARM = 12f
-    const val LEN_FOREARM = 11f
-    const val LEN_THIGH = 16f
-    const val LEN_SHIN = 15f
-    const val LEN_FOOT = 5.2f
+    const val LEN_UPPER_ARM = 9.0f
+    const val LEN_FOREARM = 8.5f
+    const val LEN_THIGH = 10.5f
+    const val LEN_SHIN = 10.5f
+    const val LEN_FOOT = 4.2f
 
-    const val SHOULDER_HALF_W_FRONT = 7.4f
-    const val SHOULDER_HALF_W_THREE_Q = 5.2f
-    const val SHOULDER_HALF_W_SIDE = 1.0f
+    const val SHOULDER_HALF_W_FRONT = 8.0f
+    const val SHOULDER_HALF_W_THREE_Q = 5.5f
+    const val SHOULDER_HALF_W_SIDE = 1.2f
 
-    const val HIP_HALF_W_FRONT = 4.2f
-    const val HIP_HALF_W_THREE_Q = 2.6f
-    const val HIP_HALF_W_SIDE = 0f
+    const val HIP_HALF_W_FRONT = 4.5f
+    const val HIP_HALF_W_THREE_Q = 2.8f
+    const val HIP_HALF_W_SIDE = 0.5f
 
-    const val LIMB_PAD = 4.6f
+    const val LIMB_PAD = 4.2f
 }
 
 object PoseEvaluator {
@@ -224,10 +230,8 @@ object PoseEvaluator {
     /**
      * Comic pose-to-pose stepped sampling.
      *
-     * Holds cleanly on each key pose for 84% of the interval, snaps through one crisp
+     * Holds cleanly on each key pose for 84% of the beat, snaps through one crisp
      * breakdown step (`t = 0.38`) in `0.84..0.92`, and locks onto the target pose in `0.92..1.0`.
-     * Emits [ComicSample.ghostPose] (the cycle's starting pose) whenever the current pose
-     * diverges meaningfully (> 14 deg) from start, creating an instructional-comic afterimage.
      */
     fun sampleComic(
         choreography: MoveChoreography,
@@ -287,8 +291,8 @@ object PoseEvaluator {
     }
 
     /**
-     * Computes a uniform stage-filling scale and horizontal center offset across all
-     * keyframes of [choreography] (including prop clearances for WALL/DESK).
+     * Computes an **exact integer upscale** factor (`3..8`) and horizontal center offset
+     * across all keyframes of [choreography] (including prop clearances for WALL/DESK/CHAIR).
      */
     fun computeFitTransform(
         choreography: MoveChoreography,
@@ -316,29 +320,30 @@ object PoseEvaluator {
         val dx = if (applyMirror) -choreography.propOffsetX else choreography.propOffsetX
         when (choreography.prop) {
             StageProp.WALL -> {
-                val wx0 = if (dx >= 0f) dx else dx - 9f
-                val wx1 = if (dx >= 0f) dx + 9f else dx
+                val wx0 = if (dx >= 0f) dx else dx - 8f
+                val wx1 = if (dx >= 0f) dx + 8f else dx
                 uMinX = min(uMinX, wx0)
                 uMaxX = max(uMaxX, wx1)
             }
             StageProp.DESK -> {
-                val dx0 = if (dx >= 0f) dx - 4f else dx - 28f
-                val dx1 = dx0 + 32f
+                val dx0 = if (dx >= 0f) dx - 4f else dx - 22f
+                val dx1 = dx0 + 26f
                 uMinX = min(uMinX, dx0)
                 uMaxX = max(uMaxX, dx1)
             }
             StageProp.CHAIR -> {
-                uMinX = min(uMinX, -15f)
-                uMaxX = max(uMaxX, 15f)
+                uMinX = min(uMinX, -13f)
+                uMaxX = max(uMaxX, 13f)
             }
             else -> Unit
         }
 
         val rawW = (uMaxX - uMinX).coerceAtLeast(16f)
         val rawH = (uMaxY - uMinY).coerceAtLeast(24f)
-        val scaleW = (availW * 0.86f) / rawW
-        val scaleH = (availH * 0.88f) / rawH
-        val fitScale = min(scaleW, scaleH).coerceIn(2.0f, 5.8f)
+        val scaleW = (availW * 0.90f) / rawW
+        val scaleH = (availH * 0.90f) / rawH
+        val intScale = floor(min(scaleW, scaleH)).toInt().coerceIn(3, 8)
+        val fitScale = intScale.toFloat()
         val centerOffsetX = -0.5f * (uMinX + uMaxX) * fitScale
         return StageFit(scale = fitScale, centerOffsetX = centerOffsetX)
     }
@@ -351,7 +356,8 @@ object PoseEvaluator {
         scale: Float = 1f
     ): EvaluatedSkeleton {
         val s = scale
-        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 37f * s + pose.pelvisDy * s)
+        // Unpinned standing baseline: thigh(10.5) + shin(10.5) + flat shoe pad(3.5) = 24.5
+        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 24.5f * s + pose.pelvisDy * s)
         val lumbar = step(pelvis0, pose.spine, Skeleton2D.LEN_LUMBAR * s)
         val chest = step(lumbar, pose.chest, Skeleton2D.LEN_CHEST * s)
         val neck = step(chest, pose.chest, Skeleton2D.LEN_NECK * s)
@@ -368,8 +374,8 @@ object PoseEvaluator {
             Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> Skeleton2D.HIP_HALF_W_SIDE
         } * s
 
-        val lShoulder = Vec2(chest.x - shoulderHalf, chest.y + 1f * s)
-        val rShoulder = Vec2(chest.x + shoulderHalf, chest.y + 1f * s)
+        val lShoulder = Vec2(chest.x - shoulderHalf, chest.y + 0.5f * s)
+        val rShoulder = Vec2(chest.x + shoulderHalf, chest.y + 0.5f * s)
         val lElbow = step(lShoulder, pose.lUpperArm, Skeleton2D.LEN_UPPER_ARM * s)
         val lWrist = step(lElbow, pose.lForearm, Skeleton2D.LEN_FOREARM * s)
         val rElbow = step(rShoulder, pose.rUpperArm, Skeleton2D.LEN_UPPER_ARM * s)
@@ -382,18 +388,23 @@ object PoseEvaluator {
         val rKnee = step(rHip, pose.rThigh, Skeleton2D.LEN_THIGH * s)
         val rAnkle = step(rKnee, pose.rShin, Skeleton2D.LEN_SHIN * s)
 
+        // Flat grounded feet (no ballet dancer toes!)
         val footAngleL = when (pose.facing) {
             Facing.SIDE_RIGHT -> 90f
             Facing.SIDE_LEFT -> -90f
-            else -> -45f
+            else -> -90f
         }
         val footAngleR = when (pose.facing) {
             Facing.SIDE_RIGHT -> 90f
             Facing.SIDE_LEFT -> -90f
-            else -> 45f
+            else -> 90f
         }
-        val lFootTip0 = step(lAnkle, footAngleL, Skeleton2D.LEN_FOOT * s)
-        val rFootTip0 = step(rAnkle, footAngleR, Skeleton2D.LEN_FOOT * s)
+        val footLen = when (pose.facing) {
+            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> Skeleton2D.LEN_FOOT
+            else -> 3.6f
+        } * s
+        val lFootTip0 = step(lAnkle, footAngleL, footLen)
+        val rFootTip0 = step(rAnkle, footAngleR, footLen)
 
         val rawMap = linkedMapOf(
             JointId.PELVIS to pelvis0,
@@ -418,8 +429,9 @@ object PoseEvaluator {
         var shiftY = 0f
         if (pose.autoGroundPin) {
             var lowestY = max(lFootTip0.y, rFootTip0.y)
-            for (v in rawMap.values) {
-                lowestY = max(lowestY, v.y)
+            for ((id, v) in rawMap) {
+                val drop = if (id == JointId.HEAD) Skeleton2D.HEAD_RADIUS * s else 0f
+                lowestY = max(lowestY, v.y + drop)
             }
             shiftY = (groundY - 2.5f * s) - lowestY
         }
@@ -454,6 +466,7 @@ object PoseEvaluator {
             facing = pose.facing,
             cueArrow = cueArrow,
             headRadius = headR,
+            headAngleDeg = pose.head,
             scale = s,
             minX = minX,
             maxX = maxX,

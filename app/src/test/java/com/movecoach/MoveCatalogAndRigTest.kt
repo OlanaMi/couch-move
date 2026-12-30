@@ -3,6 +3,8 @@ package com.movecoach
 import com.movecoach.core.MoveCatalog
 import com.movecoach.render.BitmapFonts
 import com.movecoach.render.CoachRenderer
+import com.movecoach.render.HeadSprites
+import com.movecoach.render.RigRasterizer
 import com.movecoach.rig.MoveChoreographies
 import com.movecoach.rig.PoseEvaluator
 import org.junit.Assert.assertEquals
@@ -100,7 +102,9 @@ class MoveCatalogAndRigTest {
                             val lowest = maxOf(
                                 skel.lFootTip.y,
                                 skel.rFootTip.y,
-                                skel.joints.values.maxOf { it.y }
+                                skel.joints.entries.maxOf { (jid, v) ->
+                                    if (jid == com.movecoach.rig.JointId.HEAD) v.y + skel.headRadius else v.y
+                                }
                             )
                             assertEquals(
                                 "$id ground pin mismatch",
@@ -121,6 +125,40 @@ class MoveCatalogAndRigTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun headSpritesAreValidRectangularAsciiGridsWithValidLegend() {
+        val allSprites = mapOf(
+            "FRONT" to HeadSprites.FRONT,
+            "SIDE_RIGHT" to HeadSprites.SIDE_RIGHT,
+            "THREE_QUARTER" to HeadSprites.THREE_QUARTER
+        )
+        for ((name, rows) in allSprites) {
+            assertEquals("$name height", 22, rows.size)
+            for (r in rows.indices) {
+                assertEquals("$name row $r width", 22, rows[r].length)
+                for (c in rows[r].indices) {
+                    val ch = rows[r][c]
+                    assertTrue(
+                        "$name unknown char '$ch' at ($c, $r)",
+                        HeadSprites.LEGEND.containsKey(ch)
+                    )
+                }
+            }
+        }
+    }
+
+    @Test
+    fun morphologicalOutlineProducesSelOutBorderPixels() {
+        val choreo = MoveChoreographies.IDLE_BREATHE
+        val sample = PoseEvaluator.sampleComic(choreo, 0f, false)
+        val skel = PoseEvaluator.evaluate(sample.pose, 180f, 500f, scale = 5f)
+        val (canvas, _, _) = RigRasterizer.buildCharacterSprite(skel, intScale = 5, withOutline = true)
+        assertTrue(
+            "Expected morphological exterior outline pixels",
+            canvas.countOutlinePixels() > 100
+        )
     }
 
     @Test

@@ -33,9 +33,9 @@ object MoveChoreographies {
         cycleSec = 7.0f,
         mirroredForRightSide = false,
         keyframes = listOf(
-            Keyframe(0f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f)),
-            Keyframe(0.5f, Pose(head = 178f, lUpperArm = -22f, lForearm = -14f, rUpperArm = 22f, rForearm = 14f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f, pelvisDy = -0.6f)),
-            Keyframe(1f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -8f, lShin = -2f, rThigh = 8f, rShin = 2f))
+            Keyframe(0f, Pose(lUpperArm = -9f, lForearm = -3f, rUpperArm = 9f, rForearm = 3f, lThigh = -2f, lShin = 0f, rThigh = 2f, rShin = 0f)),
+            Keyframe(0.5f, Pose(head = 179f, lUpperArm = -12f, lForearm = -5f, rUpperArm = 12f, rForearm = 5f, lThigh = -2f, lShin = 0f, rThigh = 2f, rShin = 0f, pelvisDy = -0.4f)),
+            Keyframe(1f, Pose(lUpperArm = -9f, lForearm = -3f, rUpperArm = 9f, rForearm = 3f, lThigh = -2f, lShin = 0f, rThigh = 2f, rShin = 0f))
         )
     )
 
@@ -110,9 +110,9 @@ object MoveChoreographies {
             cycleSec = 4f,
             mirroredForRightSide = false,
             keyframes = listOf(
-                Keyframe(0f, seatedBase().copy(lUpperArm = -42f, lForearm = 135f, rUpperArm = 42f, rForearm = -135f), CueArrow.DOWN),
-                Keyframe(0.5f, seatedBase().copy(lUpperArm = -36f, lForearm = 115f, rUpperArm = 36f, rForearm = -115f), CueArrow.DOWN),
-                Keyframe(1f, seatedBase().copy(lUpperArm = -42f, lForearm = 135f, rUpperArm = 42f, rForearm = -135f))
+                Keyframe(0f, seatedBase().copy(lUpperArm = 8f, lForearm = 122f, rUpperArm = -8f, rForearm = -122f), CueArrow.DOWN),
+                Keyframe(0.5f, seatedBase().copy(lUpperArm = 4f, lForearm = 102f, rUpperArm = -4f, rForearm = -102f), CueArrow.DOWN),
+                Keyframe(1f, seatedBase().copy(lUpperArm = 8f, lForearm = 122f, rUpperArm = -8f, rForearm = -122f))
             )
         ),
         MoveChoreography(
@@ -155,7 +155,7 @@ object MoveChoreographies {
         MoveChoreography(
             id = "wall_pec_stretch",
             prop = StageProp.WALL,
-            propOffsetX = 36f,
+            propOffsetX = 24f,
             focusJoint = JointId.R_SHOULDER,
             cycleSec = 4f,
             keyframes = listOf(
@@ -212,7 +212,7 @@ object MoveChoreographies {
         MoveChoreography(
             id = "wall_calf_stretch",
             prop = StageProp.WALL,
-            propOffsetX = 34f,
+            propOffsetX = 22f,
             focusJoint = JointId.R_ANKLE,
             cycleSec = 4f,
             keyframes = listOf(
@@ -267,15 +267,15 @@ object MoveChoreographies {
             cycleSec = 3f,
             mirroredForRightSide = false,
             keyframes = listOf(
-                Keyframe(0f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -5f, rThigh = 5f), CueArrow.UP),
-                Keyframe(0.45f, Pose(lUpperArm = -22f, lForearm = -10f, rUpperArm = 22f, rForearm = 10f, lThigh = -5f, rThigh = 5f, pelvisDy = -7f, autoGroundPin = false), CueArrow.DOWN),
-                Keyframe(1f, Pose(lUpperArm = -16f, lForearm = -8f, rUpperArm = 16f, rForearm = 8f, lThigh = -5f, rThigh = 5f))
+                Keyframe(0f, Pose(lUpperArm = -12f, lForearm = -5f, rUpperArm = 12f, rForearm = 5f, lThigh = -2f, rThigh = 2f), CueArrow.UP),
+                Keyframe(0.45f, Pose(lUpperArm = -16f, lForearm = -6f, rUpperArm = 16f, rForearm = 6f, lThigh = -2f, rThigh = 2f, pelvisDy = -4.5f, autoGroundPin = false), CueArrow.DOWN),
+                Keyframe(1f, Pose(lUpperArm = -12f, lForearm = -5f, rUpperArm = 12f, rForearm = 5f, lThigh = -2f, rThigh = 2f))
             )
         ),
         MoveChoreography(
             id = "desk_pushups",
             prop = StageProp.DESK,
-            propOffsetX = 30f,
+            propOffsetX = 20f,
             focusJoint = JointId.L_ELBOW,
             cycleSec = 4f,
             mirroredForRightSide = false,
