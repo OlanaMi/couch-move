@@ -5,6 +5,7 @@ import com.movecoach.render.BitmapFonts
 import com.movecoach.render.CoachRenderer
 import com.movecoach.render.HeadSprites
 import com.movecoach.render.RigRasterizer
+import com.movecoach.rig.Facing
 import com.movecoach.rig.JointId
 import com.movecoach.rig.MoveChoreographies
 import com.movecoach.rig.PoseEvaluator
@@ -212,5 +213,39 @@ class MoveCatalogAndRigTest {
         )
         val bridgeDiff = abs((bridgePeak.joint(JointId.R_ANKLE).y + 3.0f) - (bridgePeak.joint(JointId.HEAD).y + Skeleton2D.HEAD_RADIUS))
         assertTrue("glute_bridge peak foot/head ground mismatch: $bridgeDiff", bridgeDiff <= 3.0f)
+    }
+
+    @Test
+    fun sideProfileKneesNeverBendBackward() {
+        val allIds = MoveCatalog.ALL.map { it.choreographyId } + listOf("idle_breathe", "celebrate")
+        for (id in allIds) {
+            val choreo = MoveChoreographies.get(id)
+            for (kf in choreo.keyframes) {
+                val p = kf.pose
+                when (p.facing) {
+                    Facing.SIDE_RIGHT -> {
+                        assertTrue(
+                            "$id (t=${kf.t}) SIDE_RIGHT left knee bent backward: lThigh=${p.lThigh} < lShin=${p.lShin}",
+                            p.lThigh >= p.lShin
+                        )
+                        assertTrue(
+                            "$id (t=${kf.t}) SIDE_RIGHT right knee bent backward: rThigh=${p.rThigh} < rShin=${p.rShin}",
+                            p.rThigh >= p.rShin
+                        )
+                    }
+                    Facing.SIDE_LEFT -> {
+                        assertTrue(
+                            "$id (t=${kf.t}) SIDE_LEFT left knee bent backward: lThigh=${p.lThigh} > lShin=${p.lShin}",
+                            p.lThigh <= p.lShin
+                        )
+                        assertTrue(
+                            "$id (t=${kf.t}) SIDE_LEFT right knee bent backward: rThigh=${p.rThigh} > rShin=${p.rShin}",
+                            p.rThigh <= p.rShin
+                        )
+                    }
+                    else -> Unit
+                }
+            }
+        }
     }
 }

@@ -159,9 +159,9 @@ object MoveChoreographies {
             focusJoint = JointId.R_SHOULDER,
             cycleSec = 4f,
             keyframes = listOf(
-                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 4f, lForearm = 2f, rUpperArm = 90f, rForearm = 175f, lThigh = 12f, lShin = 4f, rThigh = -12f, rShin = -4f), CueArrow.EXPAND),
+                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 4f, lForearm = 2f, rUpperArm = 90f, rForearm = 175f, lThigh = 12f, lShin = 4f, rThigh = -10f, rShin = -10f), CueArrow.EXPAND),
                 Keyframe(0.5f, Pose(facing = Facing.THREE_QUARTER, chest = -170f, lUpperArm = -22f, lForearm = -10f, rUpperArm = 94f, rForearm = 178f, lThigh = -10f, lShin = -4f, rThigh = 12f, rShin = 4f), CueArrow.LEFT),
-                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 4f, lForearm = 2f, rUpperArm = 90f, rForearm = 175f, lThigh = 12f, lShin = 4f, rThigh = -12f, rShin = -4f))
+                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 4f, lForearm = 2f, rUpperArm = 90f, rForearm = 175f, lThigh = 12f, lShin = 4f, rThigh = -10f, rShin = -10f))
             )
         ),
         MoveChoreography(
@@ -193,9 +193,9 @@ object MoveChoreographies {
             focusJoint = JointId.L_KNEE,
             cycleSec = 4f,
             keyframes = listOf(
-                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, spine = 152f, chest = 148f, head = 155f, lThigh = 28f, lShin = 24f, rThigh = -30f, rShin = 16f, lUpperArm = 16f, lForearm = 40f, rUpperArm = 10f, rForearm = 32f), CueArrow.DOWN),
-                Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 122f, chest = 118f, head = 126f, lThigh = 32f, lShin = 28f, rThigh = -36f, rShin = 20f, lUpperArm = 20f, lForearm = 52f, rUpperArm = 14f, rForearm = 42f), CueArrow.DOWN),
-                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, spine = 152f, chest = 148f, head = 155f, lThigh = 28f, lShin = 24f, rThigh = -30f, rShin = 16f, lUpperArm = 16f, lForearm = 40f, rUpperArm = 10f, rForearm = 32f))
+                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, spine = 152f, chest = 148f, head = 155f, lThigh = 26f, lShin = 26f, rThigh = 18f, rShin = -36f, lUpperArm = 16f, lForearm = 40f, rUpperArm = 10f, rForearm = 32f), CueArrow.DOWN),
+                Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 122f, chest = 118f, head = 126f, lThigh = 32f, lShin = 32f, rThigh = 22f, rShin = -38f, lUpperArm = 20f, lForearm = 52f, rUpperArm = 14f, rForearm = 42f), CueArrow.DOWN),
+                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, spine = 152f, chest = 148f, head = 155f, lThigh = 26f, lShin = 26f, rThigh = 18f, rShin = -36f, lUpperArm = 16f, lForearm = 40f, rUpperArm = 10f, rForearm = 32f))
             )
         ),
         MoveChoreography(
@@ -216,9 +216,9 @@ object MoveChoreographies {
             focusJoint = JointId.R_ANKLE,
             cycleSec = 4f,
             keyframes = listOf(
-                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, spine = 164f, chest = 164f, head = 168f, lUpperArm = 108f, lForearm = 112f, rUpperArm = 104f, rForearm = 108f, lThigh = 28f, lShin = 0f, rThigh = -26f, rShin = -24f), CueArrow.RIGHT),
+                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, spine = 164f, chest = 164f, head = 168f, lUpperArm = 108f, lForearm = 112f, rUpperArm = 104f, rForearm = 108f, lThigh = 28f, lShin = 0f, rThigh = -26f, rShin = -26f), CueArrow.RIGHT),
                 Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 152f, chest = 152f, head = 158f, lUpperArm = 102f, lForearm = 118f, rUpperArm = 98f, rForearm = 114f, lThigh = 42f, lShin = 0f, rThigh = -30f, rShin = -30f), CueArrow.RIGHT),
-                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, spine = 164f, chest = 164f, head = 168f, lUpperArm = 108f, lForearm = 112f, rUpperArm = 104f, rForearm = 108f, lThigh = 28f, lShin = 0f, rThigh = -26f, rShin = -24f))
+                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, spine = 164f, chest = 164f, head = 168f, lUpperArm = 108f, lForearm = 112f, rUpperArm = 104f, rForearm = 108f, lThigh = 28f, lShin = 0f, rThigh = -26f, rShin = -26f))
             )
         ),
         MoveChoreography(
@@ -291,9 +291,9 @@ object MoveChoreographies {
             focusJoint = JointId.L_HIP,
             cycleSec = 4f,
             keyframes = listOf(
-                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 10f, rUpperArm = -10f, lThigh = 4f, lShin = 0f, rThigh = -4f, rShin = 0f), CueArrow.DOWN),
+                Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 10f, rUpperArm = -10f, lThigh = 4f, lShin = 0f, rThigh = -4f, rShin = -4f), CueArrow.DOWN),
                 Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 176f, chest = 176f, lThigh = 82f, lShin = 2f, rThigh = -12f, rShin = -86f, lUpperArm = -22f, lForearm = 62f, rUpperArm = 26f, rForearm = 78f), CueArrow.UP),
-                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 10f, rUpperArm = -10f, lThigh = 4f, lShin = 0f, rThigh = -4f, rShin = 0f))
+                Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = 10f, rUpperArm = -10f, lThigh = 4f, lShin = 0f, rThigh = -4f, rShin = -4f))
             )
         ),
         MoveChoreography(
@@ -316,7 +316,7 @@ object MoveChoreographies {
             mirroredForRightSide = false,
             keyframes = listOf(
                 Keyframe(0f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = -24f, lForearm = 26f, rUpperArm = -24f, rForearm = 26f, lThigh = 2f, rThigh = 2f), CueArrow.DOWN),
-                Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 108f, chest = 104f, head = 110f, lUpperArm = -104f, lForearm = -50f, rUpperArm = -104f, rForearm = -50f, lThigh = -12f, lShin = -2f, rThigh = -12f, rShin = -2f), CueArrow.UP),
+                Keyframe(0.5f, Pose(facing = Facing.SIDE_RIGHT, spine = 108f, chest = 104f, head = 110f, lUpperArm = -104f, lForearm = -50f, rUpperArm = -104f, rForearm = -50f, lThigh = -6f, lShin = -14f, rThigh = -6f, rShin = -14f), CueArrow.UP),
                 Keyframe(1f, Pose(facing = Facing.SIDE_RIGHT, lUpperArm = -24f, lForearm = 26f, rUpperArm = -24f, rForearm = 26f, lThigh = 2f, rThigh = 2f))
             )
         ),
