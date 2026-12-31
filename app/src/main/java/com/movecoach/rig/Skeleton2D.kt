@@ -161,31 +161,31 @@ data class EvaluatedSkeleton(
 }
 
 /**
- * Natural ~3.4-head RPG pixel-art proportions (~58 art-pixels standing height).
- * Exact integer upscaling (3x..8x) fills the 360x(600..800) comic stage crisply.
+ * Handcrafted ~80 art-pixel RPG character proportions paired 1:1 with `28x28` [HeadSprites].
+ * Exact integer upscaling (`2x..6x`) fills the `360x(600..800)` comic panel with zero mixels.
  */
 object Skeleton2D {
-    const val LEN_LUMBAR = 6.5f
-    const val LEN_CHEST = 8.5f
-    const val LEN_NECK = 2.5f
-    const val LEN_HEAD_OFFSET = 9.5f
-    const val HEAD_RADIUS = 10.5f
+    const val LEN_LUMBAR = 9.0f
+    const val LEN_CHEST = 12.0f
+    const val LEN_NECK = 3.5f
+    const val LEN_HEAD_OFFSET = 13.0f
+    const val HEAD_RADIUS = 13.5f
 
-    const val LEN_UPPER_ARM = 9.0f
-    const val LEN_FOREARM = 8.5f
-    const val LEN_THIGH = 10.5f
-    const val LEN_SHIN = 10.5f
-    const val LEN_FOOT = 4.2f
+    const val LEN_UPPER_ARM = 12.5f
+    const val LEN_FOREARM = 12.0f
+    const val LEN_THIGH = 14.5f
+    const val LEN_SHIN = 14.5f
+    const val LEN_FOOT = 5.5f
 
-    const val SHOULDER_HALF_W_FRONT = 8.0f
-    const val SHOULDER_HALF_W_THREE_Q = 5.5f
-    const val SHOULDER_HALF_W_SIDE = 1.2f
+    const val SHOULDER_HALF_W_FRONT = 10.5f
+    const val SHOULDER_HALF_W_THREE_Q = 7.5f
+    const val SHOULDER_HALF_W_SIDE = 1.5f
 
-    const val HIP_HALF_W_FRONT = 3.6f
-    const val HIP_HALF_W_THREE_Q = 2.3f
-    const val HIP_HALF_W_SIDE = 0.5f
+    const val HIP_HALF_W_FRONT = 4.45f
+    const val HIP_HALF_W_THREE_Q = 2.85f
+    const val HIP_HALF_W_SIDE = 0.6f
 
-    const val LIMB_PAD = 4.2f
+    const val LIMB_PAD = 5.5f
 }
 
 object PoseEvaluator {
@@ -325,29 +325,30 @@ object PoseEvaluator {
         val dx = if (applyMirror) -choreography.propOffsetX else choreography.propOffsetX
         when (choreography.prop) {
             StageProp.WALL -> {
-                val wx0 = if (dx >= 0f) dx else dx - 8f
-                val wx1 = if (dx >= 0f) dx + 8f else dx
+                val wx0 = if (dx >= 0f) dx else dx - 11f
+                val wx1 = if (dx >= 0f) dx + 11f else dx
                 uMinX = min(uMinX, wx0)
                 uMaxX = max(uMaxX, wx1)
             }
             StageProp.DESK -> {
-                val dx0 = if (dx >= 0f) dx - 4f else dx - 22f
-                val dx1 = dx0 + 26f
+                val dx0 = if (dx >= 0f) dx - 6f else dx - 30f
+                val dx1 = dx0 + 36f
                 uMinX = min(uMinX, dx0)
                 uMaxX = max(uMaxX, dx1)
             }
-            StageProp.CHAIR -> {
-                uMinX = min(uMinX, -13f)
-                uMaxX = max(uMaxX, 13f)
+            StageProp.CHAIR, StageProp.EYE_TARGET, StageProp.BREATH_BOX -> {
+                uMinX = min(uMinX, -18f)
+                uMaxX = max(uMaxX, 18f)
             }
             else -> Unit
         }
 
-        val rawW = (uMaxX - uMinX).coerceAtLeast(16f)
-        val rawH = (uMaxY - uMinY).coerceAtLeast(24f)
+        val rawW = (uMaxX - uMinX).coerceAtLeast(20f)
+        val rawH = (uMaxY - uMinY).coerceAtLeast(32f)
         val scaleW = (availW * 0.90f) / rawW
         val scaleH = (availH * 0.92f) / rawH
-        val fitScale = min(scaleW, scaleH).coerceIn(4.0f, 11.5f)
+        val intScale = floor(min(scaleW, scaleH)).toInt().coerceIn(2, 6)
+        val fitScale = intScale.toFloat()
         val centerOffsetX = -0.5f * (uMinX + uMaxX) * fitScale
         return StageFit(scale = fitScale, centerOffsetX = centerOffsetX)
     }
@@ -360,8 +361,8 @@ object PoseEvaluator {
         scale: Float = 1f
     ): EvaluatedSkeleton {
         val s = scale
-        // Unpinned standing baseline: thigh(10.5) + shin(10.5) + flat shoe pad(3.5) = 24.5
-        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 24.5f * s + pose.pelvisDy * s)
+        // Unpinned standing baseline: thigh(14.5) + shin(14.5) + flat shoe pad(5.0) = 34.0
+        val pelvis0 = Vec2(centerX + pose.pelvisDx * s, groundY - 34.0f * s + pose.pelvisDy * s)
         val lumbar = step(pelvis0, pose.spine, Skeleton2D.LEN_LUMBAR * s)
         val chest = step(lumbar, pose.chest, Skeleton2D.LEN_CHEST * s)
         val neck = step(chest, pose.chest, Skeleton2D.LEN_NECK * s)

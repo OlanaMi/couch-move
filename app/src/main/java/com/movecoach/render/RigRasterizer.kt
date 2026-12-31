@@ -8,7 +8,6 @@ import com.movecoach.rig.JointId
 import com.movecoach.rig.StageProp
 import com.movecoach.rig.Vec2
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
@@ -19,15 +18,14 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * High-resolution RPG / graphic-novel pixel-art rasterizer driven by [SpriteCanvas]
- * and [PixelHeadRenderer].
+ * Handcrafted mid-high-res RPG pixel-art rasterizer driven by [SpriteCanvas]
+ * and exact 1:1 `28x28` [HeadSprites].
  *
- * Uses a fixed crisp **`ART_PIXEL_SCALE = 2`** (1 art-pixel = exact 2x2 virtual pixels,
- * matching the `scale = 2` bitmap UI font grid with zero blur and zero integer-step underfill).
+ * Uses exact integer upscaling (`intScale in 2..6`, zero mixels, zero blur),
+ * material-aware sel-out outlines, spine-oriented jacket tailoring, closed
+ * shoulder sockets, compact natural pixel fists, and flush hips.
  */
 object RigRasterizer {
-
-    const val ART_PIXEL_SCALE = 2
 
     fun drawProp(
         buf: PixelBuffer,
@@ -43,87 +41,88 @@ object RigRasterizer {
         val propMid = palette.colorAt(Palettes.PROP_MID)
         val propLight = palette.colorAt(Palettes.PROP_LIGHT)
         val outline = palette.colorAt(Palettes.OUTLINE)
-        val s = scale.coerceAtLeast(1f)
-        val ink = max(2, (s * 0.35f).roundToInt())
+        val s = scale.roundToInt().coerceAtLeast(1)
+        val ink = max(2, s / 2)
         val dx = ((if (mirroredRight) -offsetX else offsetX) * s).roundToInt()
         val px = centerX + dx
 
         when (prop) {
-            StageProp.CHAIR -> {
-                val seatW = (24f * s).roundToInt()
-                val seatH = max(6, (3f * s).roundToInt())
-                val seatY = groundY - (14f * s).roundToInt()
+            StageProp.CHAIR, StageProp.EYE_TARGET, StageProp.BREATH_BOX -> {
+                val seatW = 34 * s
+                val seatH = 4 * s
+                val seatY = groundY - 20 * s
                 val seatX = px - seatW / 2
-                val legW = max(4, (2.2f * s).roundToInt())
-                val backW = max(6, (3f * s).roundToInt())
-                val backH = (16f * s).roundToInt()
+                val legW = 3 * s
+                val backW = 4 * s
+                val backH = 22 * s
 
-                buf.fillRect(seatX + (2f * s).roundToInt(), seatY + seatH, legW, groundY - seatY - seatH, propDark)
-                buf.strokeRectThick(seatX + (2f * s).roundToInt(), seatY + seatH, legW, groundY - seatY - seatH, ink, outline)
-                val rLegX = seatX + seatW - legW - (2f * s).roundToInt()
+                buf.fillRect(seatX + 3 * s, seatY + seatH, legW, groundY - seatY - seatH, propDark)
+                buf.strokeRectThick(seatX + 3 * s, seatY + seatH, legW, groundY - seatY - seatH, ink, outline)
+                val rLegX = seatX + seatW - legW - 3 * s
                 buf.fillRect(rLegX, seatY + seatH, legW, groundY - seatY - seatH, propDark)
                 buf.strokeRectThick(rLegX, seatY + seatH, legW, groundY - seatY - seatH, ink, outline)
 
-                buf.fillRect(seatX + s.roundToInt(), seatY - backH, backW, backH, propMid)
-                buf.fillRect(seatX + s.roundToInt(), seatY - backH, max(2, ink), backH, propLight)
-                buf.strokeRectThick(seatX + s.roundToInt(), seatY - backH, backW, backH, ink, outline)
+                buf.fillRect(seatX + s, seatY - backH, backW, backH, propMid)
+                buf.fillRect(seatX + s, seatY - backH, max(2, ink), backH, propLight)
+                buf.strokeRectThick(seatX + s, seatY - backH, backW, backH, ink, outline)
 
                 buf.fillRect(seatX, seatY, seatW, seatH, propMid)
-                buf.fillRect(seatX, seatY, seatW, max(2, (0.9f * s).roundToInt()), propLight)
+                buf.fillRect(seatX, seatY, seatW, max(2, s), propLight)
                 buf.strokeRectThick(seatX, seatY, seatW, seatH, ink, outline)
             }
 
             StageProp.DESK -> {
-                val topW = (26f * s).roundToInt()
-                val topH = max(8, (4f * s).roundToInt())
-                val topY = groundY - (25f * s).roundToInt()
-                val x0 = if (dx >= 0) px - (4f * s).roundToInt() else px - (22f * s).roundToInt()
-                val legW = max(6, (3f * s).roundToInt())
+                val topW = 36 * s
+                val topH = 5 * s
+                val topY = groundY - 35 * s
+                val x0 = if (dx >= 0) px - 6 * s else px - 30 * s
+                val legW = 4 * s
 
-                buf.fillRect(x0 + (2f * s).roundToInt(), topY + topH, legW, groundY - topY - topH, propDark)
-                buf.strokeRectThick(x0 + (2f * s).roundToInt(), topY + topH, legW, groundY - topY - topH, ink, outline)
-                val rLegX = x0 + topW - legW - (2f * s).roundToInt()
+                buf.fillRect(x0 + 3 * s, topY + topH, legW, groundY - topY - topH, propDark)
+                buf.strokeRectThick(x0 + 3 * s, topY + topH, legW, groundY - topY - topH, ink, outline)
+                val rLegX = x0 + topW - legW - 3 * s
                 buf.fillRect(rLegX, topY + topH, legW, groundY - topY - topH, propDark)
                 buf.strokeRectThick(rLegX, topY + topH, legW, groundY - topY - topH, ink, outline)
 
                 buf.fillRect(x0, topY, topW, topH, propMid)
-                buf.fillRect(x0, topY, topW, max(2, (1f * s).roundToInt()), propLight)
+                buf.fillRect(x0, topY, topW, max(2, s), propLight)
                 buf.strokeRectThick(x0, topY, topW, topH, ink, outline)
             }
 
             StageProp.WALL -> {
-                val wallW = (8f * s).roundToInt()
-                val wallH = (68f * s).roundToInt()
+                val wallW = 11 * s
+                val wallH = 92 * s
                 val x0 = if (dx >= 0) px else px - wallW
                 val y0 = (groundY - wallH).coerceAtLeast(52)
                 val h = groundY - y0
                 buf.fillRect(x0, y0, wallW, h, propDark)
-                val bevelX = if (dx >= 0) x0 else x0 + wallW - max(4, s.roundToInt())
-                buf.fillRect(bevelX, y0, max(4, s.roundToInt()), h, propLight)
-                val stepY = max(24, (10f * s).roundToInt())
-                for (ry in y0 + stepY until groundY step stepY) {
+                val bevelX = if (dx >= 0) x0 else x0 + wallW - s
+                buf.fillRect(bevelX, y0, s, h, propLight)
+                for (ry in y0 + 14 * s until groundY step 14 * s) {
                     buf.fillRect(x0 + 2, ry, wallW - 4, max(2, ink), propMid)
                 }
                 buf.strokeRectThick(x0, y0, wallW, h, ink, outline)
             }
 
             StageProp.FLOOR_MAT -> {
-                val matW = minOf(buf.width - 36, (62f * s).roundToInt())
-                val matH = max(6, (2.2f * s).roundToInt())
-                val x0 = centerX - matW / 2
+                val panelLeft = CoachRenderer.PANEL_MARGIN_X + 8
+                val panelRight = buf.width - CoachRenderer.PANEL_MARGIN_X - 8
+                val matW = minOf(panelRight - panelLeft, 96 * s)
+                val matH = max(6, 3 * s)
+                val x0 = (buf.width / 2 - matW / 2).coerceIn(panelLeft, panelRight - matW)
                 val y0 = groundY - matH + 1
                 buf.fillRect(x0, y0, matW, matH, propMid)
                 buf.fillRect(x0 + 2, y0 + 1, matW - 4, max(2, matH / 2), palette.colorAt(Palettes.ACCENT_MOVE_DIM))
                 buf.strokeRectThick(x0, y0, matW, matH, 2, outline)
             }
 
-            StageProp.NONE, StageProp.EYE_TARGET, StageProp.BREATH_BOX -> Unit
+            StageProp.NONE -> Unit
         }
     }
 
     /**
-     * Renders the high-res RPG character (and optional halftone ghost start-pose)
-     * at fixed crisp [ART_PIXEL_SCALE] = 2.
+     * Renders the RPG character (and optional halftone ghost start-pose) using
+     * exact integer art-pixel scaling (`intScale in 2..6`, zero mixels).
      */
     fun drawSkeleton(
         buf: PixelBuffer,
@@ -135,19 +134,21 @@ object RigRasterizer {
         showFocusCues: Boolean = true,
         ghostSkeleton: EvaluatedSkeleton? = null
     ) {
+        val intScale = skel.scale.roundToInt().coerceAtLeast(1)
+
         if (ghostSkeleton != null && showFocusCues) {
-            val (gCanvas, gOx, gOy) = buildCharacterSprite(ghostSkeleton, ART_PIXEL_SCALE, withOutline = false)
-            gCanvas.blitScaled(buf, gOx, gOy, ART_PIXEL_SCALE, palette, halftoneGhost = true)
+            val (gCanvas, gOx, gOy) = buildCharacterSprite(ghostSkeleton, intScale, withOutline = false)
+            gCanvas.blitScaled(buf, gOx, gOy, intScale, palette, halftoneGhost = true)
         }
 
         // Ground contact shadow
         val shadowCx = ((skel.minX + skel.maxX) * 0.5f).roundToInt()
         val shadowRx = max(18f, (skel.maxX - skel.minX) * 0.40f)
-        val shadowRy = max(4f, 1.3f * skel.scale)
+        val shadowRy = max(4f, 1.4f * intScale)
         buf.fillEllipse(shadowCx, (skel.maxY - 1f).roundToInt(), shadowRx, shadowRy, palette.colorAt(Palettes.OUTLINE), halftone = true)
 
-        val (canvas, ox, oy) = buildCharacterSprite(skel, ART_PIXEL_SCALE, withOutline = true)
-        canvas.blitScaled(buf, ox, oy, ART_PIXEL_SCALE, palette, halftoneGhost = false)
+        val (canvas, ox, oy) = buildCharacterSprite(skel, intScale, withOutline = true)
+        canvas.blitScaled(buf, ox, oy, intScale, palette, halftoneGhost = false)
 
         if (showFocusCues) {
             val outline = palette.colorAt(Palettes.OUTLINE)
@@ -165,37 +166,32 @@ object RigRasterizer {
                     scale = skel.scale,
                     color = accent,
                     outline = outline,
-                    stepOffset = if (stepPulse) 0 else max(3, (skel.scale * 0.9f).roundToInt())
+                    stepOffset = if (stepPulse) 0 else max(3, intScale)
                 )
             }
         }
     }
 
-    /**
-     * Builds the high-res art-pixel sprite for [skel] at integer blit scale [intScale]
-     * (default [ART_PIXEL_SCALE] = 2).
-     */
     internal fun buildCharacterSprite(
         skel: EvaluatedSkeleton,
-        intScale: Int = ART_PIXEL_SCALE,
+        intScale: Int,
         withOutline: Boolean
     ): Triple<SpriteCanvas, Int, Int> {
-        val px = intScale.toFloat()
-        val u = skel.scale / px // art-pixels per skeleton unit (~2.0..5.75!)
-        val padArt = 8
-        val originX = (floor(skel.minX / px).toInt() - padArt) * intScale
-        val originY = (floor(skel.minY / px).toInt() - padArt) * intScale
-        val canvasW = (ceil((skel.maxX - originX) / px).toInt() + padArt + 4).coerceIn(32, 340)
-        val canvasH = (ceil((skel.maxY - originY) / px).toInt() + padArt + 4).coerceIn(32, 340)
+        val s = intScale.toFloat()
+        val padPx = 8
+        val originX = (floor(skel.minX / s).toInt() - padPx) * intScale
+        val originY = (floor(skel.minY / s).toInt() - padPx) * intScale
+        val canvasW = (ceil((skel.maxX - originX) / s).toInt() + padArtPad(padPx)).coerceIn(32, 220)
+        val canvasH = (ceil((skel.maxY - originY) / s).toInt() + padArtPad(padPx)).coerceIn(32, 220)
         val canvas = SpriteCanvas(canvasW, canvasH)
 
         fun art(id: JointId): Vec2 {
             val v = skel.joint(id)
-            return Vec2((v.x - originX) / px, (v.y - originY) / px)
+            return Vec2((v.x - originX) / s, (v.y - originY) / s)
         }
 
-        val lFoot = Vec2((skel.lFootTip.x - originX) / px, (skel.lFootTip.y - originY) / px)
-        val rFoot = Vec2((skel.rFootTip.x - originX) / px, (skel.rFootTip.y - originY) / px)
+        val lFoot = Vec2((skel.lFootTip.x - originX) / s, (skel.lFootTip.y - originY) / s)
+        val rFoot = Vec2((skel.rFootTip.x - originX) / s, (skel.rFootTip.y - originY) / s)
         val leftIsFar = skel.facing == Facing.SIDE_RIGHT
         val rightIsFar = skel.facing == Facing.SIDE_LEFT
 
@@ -211,60 +207,37 @@ object RigRasterizer {
             val skinSh = if (isFar) 0 else Palettes.SKIN_FAR
 
             // Forearm
-            canvas.drawLimbQuad(cuff.x, cuff.y, el.x, el.y, 1.95f * u, 1.85f * u, skinSlot, skinHi, skinSh, partId, capStart = false, capEnd = true)
-            canvas.drawLimbQuad(el.x, el.y, wr.x, wr.y, 1.82f * u, 1.48f * u, skinSlot, skinHi, skinSh, partId, capStart = true, capEnd = true)
+            canvas.drawLimbQuad(cuff.x, cuff.y, el.x, el.y, 2.5f, 2.4f, skinSlot, skinHi, skinSh, partId, capStart = false, capEnd = true)
+            canvas.drawLimbQuad(el.x, el.y, wr.x, wr.y, 2.35f, 1.95f, skinSlot, skinHi, skinSh, partId, capStart = true, capEnd = true)
 
-            // Crisp angular pixel hand (rectangular palm + thumb wedge, no boxing glove!)
-            val dx = wr.x - el.x
-            val dy = wr.y - el.y
-            val len = hypot(dx, dy).coerceAtLeast(0.01f)
-            val ux = dx / len
-            val uy = dy / len
-            val pxn = -uy
-            val pyn = ux
-            val palmW = 1.48f * u
-            val palmL = 1.95f * u
-            val tipX = wr.x + ux * palmL
-            val tipY = wr.y + uy * palmL
-            val baseX = wr.x - ux * (0.45f * u)
-            val baseY = wr.y - uy * (0.45f * u)
-            canvas.fillQuad(
-                baseX + pxn * palmW, baseY + pyn * palmW,
-                baseX - pxn * palmW, baseY - pyn * palmW,
-                tipX - pxn * (palmW * 0.88f), tipY - pyn * (palmW * 0.88f),
-                tipX + pxn * (palmW * 0.88f), tipY + pyn * (palmW * 0.88f),
-                skinSlot, partId
-            )
-            // Angled thumb wedge
-            val thumbDir = if (shoulderId == JointId.L_SHOULDER) 1f else -1f
-            val tx0 = baseX - pxn * palmW * thumbDir
-            val ty0 = baseY - pyn * palmW * thumbDir
-            val tx1 = (baseX + tipX) * 0.5f - pxn * (palmW + 0.95f * u) * thumbDir
-            val ty1 = (baseY + tipY) * 0.5f - pyn * (palmW + 0.95f * u) * thumbDir
-            val tx2 = tipX - pxn * (palmW * 0.65f) * thumbDir
-            val ty2 = tipY - pyn * (palmW * 0.65f) * thumbDir
-            canvas.fillTriangle(tx0, ty0, tx1, ty1, tx2, ty2, skinSlot, partId)
+            // Compact natural pixel fist (ZERO sticking-out claw thumb!)
+            val fdx = wr.x - el.x
+            val fdy = wr.y - el.y
+            val flen = hypot(fdx, fdy).coerceAtLeast(0.01f)
+            val ux = fdx / flen
+            val uy = fdy / flen
+            val handCx = wr.x + ux * 1.1f
+            val handCy = wr.y + uy * 1.1f
+            canvas.drawOrientedRect(handCx, handCy, ux, uy, halfW = 2.0f, halfH = 1.95f, slot = skinSlot, partId = partId)
             if (!isFar) {
-                canvas.fillQuad(
-                    wr.x + pxn * (palmW * 0.25f), wr.y + pyn * (palmW * 0.25f),
-                    wr.x + pxn * (palmW * 0.80f), wr.y + pyn * (palmW * 0.80f),
-                    tipX - ux * (0.4f * u) + pxn * (palmW * 0.72f), tipY - uy * (0.4f * u) + pyn * (palmW * 0.72f),
-                    tipX - ux * (0.4f * u) + pxn * (palmW * 0.22f), tipY - uy * (0.4f * u) + pyn * (palmW * 0.22f),
-                    Palettes.SKIN_HI, partId
-                )
+                canvas.drawOrientedRect(handCx - uy * 0.7f, handCy + ux * 0.7f, ux, uy, halfW = 0.65f, halfH = 0.9f, slot = Palettes.SKIN_HI, partId = partId)
             }
 
-            // Fitted short sleeve (no round shoulder-pad dome!) + crisp cuff seam
-            val shStart = Vec2(sh.x + (el.x - sh.x) * 0.04f, sh.y + (el.y - sh.y) * 0.04f)
-            canvas.drawLimbQuad(shStart.x, shStart.y, cuff.x, cuff.y, 1.98f * u, 1.88f * u, sleeveSlot, sleeveHi, 0, partId, capStart = false, capEnd = false)
+            // Fitted short sleeve tucked cleanly onto the shoulder socket (no pad dome, no bare gap!)
+            val shPull = if (skel.facing == Facing.SIDE_RIGHT || skel.facing == Facing.SIDE_LEFT) {
+                Vec2(sh.x, sh.y)
+            } else {
+                Vec2(sh.x + (el.x - sh.x) * 0.04f, sh.y + (el.y - sh.y) * 0.04f)
+            }
+            canvas.drawLimbQuad(shPull.x, shPull.y, cuff.x, cuff.y, 2.65f, 2.45f, sleeveSlot, sleeveHi, 0, partId, capStart = skel.facing == Facing.SIDE_RIGHT || skel.facing == Facing.SIDE_LEFT, capEnd = false)
             if (!isFar) {
-                val nLen = hypot(el.x - sh.x, el.y - sh.y).coerceAtLeast(0.01f)
-                val nx = -(el.y - sh.y) / nLen
-                val ny = (el.x - sh.x) / nLen
+                val slen = hypot(el.x - sh.x, el.y - sh.y).coerceAtLeast(0.01f)
+                val nx = -(el.y - sh.y) / slen
+                val ny = (el.x - sh.x) / slen
                 canvas.drawLimbQuad(
-                    cuff.x - nx * 1.85f * u, cuff.y - ny * 1.85f * u,
-                    cuff.x + nx * 1.85f * u, cuff.y + ny * 1.85f * u,
-                    0.45f, 0.45f, Palettes.OUTLINE, 0, 0, partId, capStart = false, capEnd = false
+                    cuff.x - nx * 2.35f, cuff.y - ny * 2.35f,
+                    cuff.x + nx * 2.35f, cuff.y + ny * 2.35f,
+                    0.5f, 0.5f, Palettes.OUTLINE, 0, 0, partId, capStart = false, capEnd = false
                 )
             }
         }
@@ -277,45 +250,35 @@ object RigRasterizer {
             val pantsHi = if (isFar) 0 else Palettes.PANTS_HI
             val pantsSh = if (isFar) 0 else Palettes.PANTS_FAR
 
-            // Flush straight athletic thigh/calf (no round hip bulge!)
-            canvas.drawLimbQuad(hip.x, hip.y, knee.x, knee.y, 2.28f * u, 1.98f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = false, capEnd = true)
-            canvas.drawLimbQuad(knee.x, knee.y, ankle.x, ankle.y, 1.96f * u, 1.72f * u, pantsSlot, pantsHi, pantsSh, partId, capStart = true, capEnd = true)
-
-            // Crisp ankle jogger cuff fold
-            if (!isFar) {
-                canvas.setPixel(knee.x.roundToInt(), knee.y.roundToInt(), Palettes.PANTS_FAR, partId)
-                canvas.setPixel(knee.x.roundToInt() + 1, knee.y.roundToInt(), Palettes.PANTS_FAR, partId)
-            }
+            // Flush straight athletic thigh & calf (zero pear-shaped hip bulge!)
+            canvas.drawLimbQuad(hip.x, hip.y, knee.x, knee.y, 3.55f, 3.15f, pantsSlot, pantsHi, pantsSh, partId, capStart = false, capEnd = true)
+            canvas.drawLimbQuad(knee.x, knee.y, ankle.x, ankle.y, 3.10f, 2.70f, pantsSlot, pantsHi, pantsSh, partId, capStart = true, capEnd = true)
 
             // Crisp ribbed white sock band
             val sockTop = Vec2(ankle.x + (knee.x - ankle.x) * 0.24f, ankle.y + (knee.y - ankle.y) * 0.24f)
             val sockSlot = if (isFar) Palettes.HAIR_MID else Palettes.SOCK_LIGHT
-            canvas.drawLimbQuad(sockTop.x, sockTop.y, ankle.x, ankle.y, 1.92f * u, 1.85f * u, sockSlot, 0, if (isFar) 0 else Palettes.HAIR_MID, partId, capStart = false, capEnd = false)
+            canvas.drawLimbQuad(sockTop.x, sockTop.y, ankle.x, ankle.y, 2.65f, 2.60f, sockSlot, 0, if (isFar) 0 else Palettes.HAIR_MID, partId, capStart = false, capEnd = false)
 
-            // High-detail flat grounded sneaker (dark upper + toe cap + lace ticks + rubber sole)
-            val minSx = min(ankle.x, footTip.x).roundToInt() - (1.0f * u).roundToInt()
-            val maxSx = max(ankle.x, footTip.x).roundToInt() + (1.0f * u).roundToInt()
-            val shoeTop = (ankle.y - 1.3f * u).roundToInt()
-            val shoeH = max(3, (2.7f * u).roundToInt())
-            val soleH = max(2, (0.95f * u).roundToInt())
-            val shoeW = max(5, maxSx - minSx + 1)
-
-            canvas.fillRect(minSx, shoeTop, shoeW, shoeH, Palettes.SHOE, partId)
-            // Toe cap panel pointing toward footTip
+            // Clean flat grounded sneaker + toe cap + sole strip
+            val minSx = min(ankle.x, footTip.x).roundToInt() - 1
+            val maxSx = max(ankle.x, footTip.x).roundToInt() + 1
+            val shoeTop = ankle.y.roundToInt() - 2
+            val shoeW = max(6, maxSx - minSx + 1)
+            canvas.fillRect(minSx, shoeTop, shoeW, 4, Palettes.SHOE, partId)
             val toeW = max(2, (shoeW * 0.34f).roundToInt())
             val toeX = if (footTip.x >= ankle.x) minSx + shoeW - toeW else minSx
-            canvas.fillRect(toeX, shoeTop + max(1, shoeH / 3), toeW, shoeH - max(1, shoeH / 3), Palettes.PROP_MID, partId)
-            // Tiny crisp lace ticks
-            val laceX = (minSx + shoeW * 0.48f).roundToInt()
-            canvas.fillRect(laceX, shoeTop, max(1, (0.6f * u).roundToInt()), max(1, shoeH / 2), Palettes.SOCK_LIGHT, partId)
-            canvas.fillRect(minSx, shoeTop + shoeH, shoeW, soleH, Palettes.SHOE_SOLE, partId)
+            canvas.fillRect(toeX, shoeTop + 1, toeW, 3, Palettes.PROP_MID, partId)
+            canvas.fillRect(minSx + shoeW / 2, shoeTop, 1, 2, Palettes.SOCK_LIGHT, partId)
+            canvas.fillRect(minSx, shoeTop + 4, shoeW, 1, Palettes.SHOE_SOLE, partId)
         }
 
-        // 1. Far arm
-        if (leftIsFar) {
-            drawArm(JointId.L_SHOULDER, JointId.L_ELBOW, JointId.L_WRIST, SpriteCanvas.PART_FAR_ARM, isFar = true)
-        } else {
-            drawArm(JointId.R_SHOULDER, JointId.R_ELBOW, JointId.R_WRIST, SpriteCanvas.PART_FAR_ARM, isFar = rightIsFar)
+        // 1. Far arm (FRONT draws both arms cleanly in front of the torso)
+        if (skel.facing != Facing.FRONT) {
+            if (leftIsFar) {
+                drawArm(JointId.L_SHOULDER, JointId.L_ELBOW, JointId.L_WRIST, SpriteCanvas.PART_FAR_ARM, isFar = true)
+            } else {
+                drawArm(JointId.R_SHOULDER, JointId.R_ELBOW, JointId.R_WRIST, SpriteCanvas.PART_FAR_ARM, isFar = rightIsFar)
+            }
         }
 
         // 2. Far leg
@@ -325,94 +288,78 @@ object RigRasterizer {
             drawLeg(JointId.R_HIP, JointId.R_KNEE, JointId.R_ANKLE, rFoot, SpriteCanvas.PART_FAR_LEG, isFar = rightIsFar)
         }
 
-        // 3. Torso: athletic tactical jacket extending cleanly to hip line + joggers pelvis
+        // 3. Torso: athletic tactical jacket + flush joggers pelvis (100% spine-oriented!)
         val pel = art(JointId.PELVIS)
         val lum = art(JointId.LUMBAR)
         val ch = art(JointId.CHEST)
         val nk = art(JointId.NECK)
 
         val chestHalfW = when (skel.facing) {
-            Facing.FRONT -> 6.8f
-            Facing.THREE_QUARTER -> 5.6f
-            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 4.3f
-        } * u
+            Facing.FRONT -> 9.0f
+            Facing.THREE_QUARTER -> 7.4f
+            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 5.6f
+        }
         val waistHalfW = when (skel.facing) {
-            Facing.FRONT -> 5.8f
-            Facing.THREE_QUARTER -> 4.8f
-            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 3.9f
-        } * u
-
-        // Straight athletic pelvis block flush with jacket hem & upper thighs
+            Facing.FRONT -> 7.9f
+            Facing.THREE_QUARTER -> 6.4f
+            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 5.1f
+        }
         val hipBlockW = when (skel.facing) {
-            Facing.FRONT -> 5.9f
-            Facing.THREE_QUARTER -> 4.6f
-            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 3.6f
-        } * u
+            Facing.FRONT -> 8.0f
+            Facing.THREE_QUARTER -> 6.3f
+            Facing.SIDE_RIGHT, Facing.SIDE_LEFT -> 4.9f
+        }
+
+        // Pelvis/hips joggers block flush with jacket hem & upper thighs
         canvas.drawLimbQuad(pel.x, pel.y, lum.x, lum.y, hipBlockW, waistHalfW, Palettes.PANTS_NEAR, Palettes.PANTS_HI, Palettes.PANTS_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
 
-        // Athletic jacket down to hip line
+        // Athletic jacket extending cleanly to hip line
         val hemPos = Vec2(
             lum.x + (pel.x - lum.x) * 0.55f,
             lum.y + (pel.y - lum.y) * 0.55f
         )
-        canvas.drawLimbQuad(hemPos.x, hemPos.y, ch.x, ch.y, waistHalfW + 0.2f * u, chestHalfW, Palettes.TOP_NEAR, Palettes.TOP_HI, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
+        canvas.drawLimbQuad(hemPos.x, hemPos.y, ch.x, ch.y, waistHalfW + 0.25f, chestHalfW, Palettes.TOP_NEAR, Palettes.TOP_HI, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
 
-        // Sloping trapezius / shoulder yoke joining neck cleanly into torso (axis-aligned, upright only!)
-        val torsoDx = ch.x - lum.x
-        val torsoDy = ch.y - lum.y
-        val isMostlyUpright = abs(torsoDx) < abs(torsoDy) * 0.25f
-        if ((skel.facing == Facing.FRONT || skel.facing == Facing.THREE_QUARTER) && isMostlyUpright) {
-            val lSh = art(JointId.L_SHOULDER)
-            val rSh = art(JointId.R_SHOULDER)
-            canvas.fillQuad(
-                ch.x - 2.3f * u, ch.y - 1.1f * u,
-                ch.x + 2.3f * u, ch.y - 1.1f * u,
-                rSh.x - 0.6f * u, rSh.y + 0.1f * u,
-                lSh.x + 0.6f * u, lSh.y + 0.1f * u,
-                Palettes.TOP_HI, SpriteCanvas.PART_TORSO
-            )
-        }
+        // Spine-oriented jacket tailoring (rotates cleanly with spine on EVERY leaning pose!)
+        val tDx = ch.x - hemPos.x
+        val tDy = ch.y - hemPos.y
+        val tLen = hypot(tDx, tDy).coerceAtLeast(0.01f)
+        val tUx = tDx / tLen
+        val tUy = tDy / tLen
+        val tPx = -tUy
+        val tPy = tUx
 
-        // High-detail jacket tailoring: collar lapels, shoulder yokes, pockets, zipper & hem
-        val hemY = hemPos.y.roundToInt()
-        val chY = ch.y.roundToInt()
-        val chX = ch.x.roundToInt()
-        val midY = ((hemPos.y + ch.y) * 0.48f).roundToInt()
-        val hemX0 = (hemPos.x - waistHalfW).roundToInt()
-        val hemW = (waistHalfW * 2f).roundToInt()
-        val topY = min(chY, hemY)
-        val botY = max(chY, hemY)
-        val tH = max(2, botY - topY)
-
-        // Horizontal jacket hem trim
-        canvas.fillRect(hemX0, hemY - max(1, (0.6f * u).roundToInt()), hemW, max(2, (0.9f * u).roundToInt()), Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
-        // Center zipper placket
-        val zipW = max(1, (0.6f * u).roundToInt())
-        canvas.fillRect(chX - zipW / 2, topY, zipW, tH, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
+        // Oriented horizontal hem trim
+        canvas.drawOrientedRect(hemPos.x + tUx * 0.7f, hemPos.y + tUy * 0.7f, tUx, tUy, waistHalfW + 0.2f, 0.85f, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
+        // Oriented center zipper placket
+        val midTorsoX = (hemPos.x + ch.x) * 0.5f
+        val midTorsoY = (hemPos.y + ch.y) * 0.5f
+        canvas.drawOrientedRect(midTorsoX, midTorsoY, tUx, tUy, 0.55f, tLen * 0.48f, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
 
         if (skel.facing == Facing.FRONT || skel.facing == Facing.THREE_QUARTER) {
-            // Shoulder yoke highlight strip
-            canvas.fillRect(chX - (chestHalfW - 0.6f * u).roundToInt(), topY, ((chestHalfW - 0.6f * u) * 2f).roundToInt(), max(2, (1.4f * u).roundToInt()), Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
-            // Two crisp chest pocket flaps + snap buttons
-            val pW = max(3, (2.6f * u).roundToInt())
-            val pH = max(2, (1.8f * u).roundToInt())
-            val pGap = max(2, (1.1f * u).roundToInt())
+            // Oriented shoulder yoke strip
+            canvas.drawOrientedRect(ch.x - tUx * 0.8f, ch.y - tUy * 0.8f, tUx, tUy, chestHalfW - 0.5f, 1.15f, Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
+            // Two oriented chest pocket flaps + snap buttons
             for (side in intArrayOf(-1, 1)) {
-                val px0 = if (side < 0) chX - pGap - pW else chX + pGap
-                canvas.fillRect(px0, midY - pH / 2, pW, pH, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
-                canvas.fillRect(px0, midY - pH / 2, pW, max(1, pH / 3), Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
-                canvas.fillRect(px0 + pW / 2, midY, max(1, (0.5f * u).roundToInt()), max(1, (0.5f * u).roundToInt()), Palettes.SOCK_LIGHT, SpriteCanvas.PART_TORSO)
+                val pCx = midTorsoX + tPx * (side * 3.4f) + tUx * 0.8f
+                val pCy = midTorsoY + tPy * (side * 3.4f) + tUy * 0.8f
+                canvas.drawOrientedRect(pCx, pCy, tUx, tUy, 2.0f, 1.35f, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
+                canvas.drawOrientedRect(pCx + tUx * 0.8f, pCy + tUy * 0.8f, tUx, tUy, 2.0f, 0.45f, Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
+                canvas.setPixel(pCx.roundToInt(), pCy.roundToInt(), Palettes.SOCK_LIGHT, SpriteCanvas.PART_TORSO)
             }
-            // Folded collar notch
-            canvas.fillRect(chX - (1.8f * u).roundToInt(), topY - max(1, (0.4f * u).roundToInt()), (3.6f * u).roundToInt(), max(2, (1.1f * u).roundToInt()), Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
+            // Oriented collar notch
+            canvas.drawOrientedRect(ch.x + tUx * 0.3f, ch.y + tUy * 0.3f, tUx, tUy, 2.4f, 0.9f, Palettes.TOP_FAR, SpriteCanvas.PART_TORSO)
         } else {
-            // Side profile jacket pocket tick
-            val pX = (chX + (if (skel.facing == Facing.SIDE_RIGHT) 0.8f else -2.6f) * u).roundToInt()
-            canvas.fillRect(pX, midY, max(2, (2.0f * u).roundToInt()), max(1, (0.7f * u).roundToInt()), Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
+            // Side profile jacket pocket & closed shoulder seam behind arm socket (zero bare gap!)
+            val sidePocketX = midTorsoX + tPx * (if (skel.facing == Facing.SIDE_RIGHT) 1.6f else -1.6f)
+            val sidePocketY = midTorsoY + tPy * (if (skel.facing == Facing.SIDE_RIGHT) 1.6f else -1.6f)
+            canvas.drawOrientedRect(sidePocketX, sidePocketY, tUx, tUy, 1.8f, 0.7f, Palettes.TOP_HI, SpriteCanvas.PART_TORSO)
+            // Closed dark shoulder yoke cap eliminating any bare neck/shoulder gap in side leaning poses!
+            canvas.drawOrientedRect(ch.x - tUx * 0.6f, ch.y - tUy * 0.6f, tUx, tUy, chestHalfW * 0.72f, 2.0f, Palettes.SLEEVE_DARK, SpriteCanvas.PART_TORSO)
         }
 
         // Crisp neck joining jacket collar to head
-        canvas.drawLimbQuad(ch.x, ch.y, nk.x, nk.y, 2.25f * u, 2.0f * u, Palettes.SKIN_NEAR, Palettes.SKIN_HI, Palettes.SKIN_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
+        canvas.drawLimbQuad(ch.x, ch.y, nk.x, nk.y, 2.8f, 2.5f, Palettes.SKIN_NEAR, Palettes.SKIN_HI, Palettes.SKIN_FAR, SpriteCanvas.PART_TORSO, capStart = false, capEnd = false)
 
         // 4. Near leg
         if (leftIsFar) {
@@ -421,23 +368,31 @@ object RigRasterizer {
             drawLeg(JointId.L_HIP, JointId.L_KNEE, JointId.L_ANKLE, lFoot, SpriteCanvas.PART_NEAR_LEG, isFar = false)
         }
 
-        // 5. High-resolution native art-pixel head
+        // 5. Handcrafted 28x28 ASCII Head Sprite (exact 1:1 art-pixels, zero mixels!)
         val headCenter = art(JointId.HEAD)
-        val headRadiusArt = skel.headRadius / px
+        val (headRows, flipHead) = when (skel.facing) {
+            Facing.FRONT -> HeadSprites.FRONT to false
+            Facing.SIDE_RIGHT -> HeadSprites.SIDE_RIGHT to false
+            Facing.SIDE_LEFT -> HeadSprites.SIDE_RIGHT to true
+            Facing.THREE_QUARTER -> HeadSprites.THREE_QUARTER to false
+        }
         var headTilt = ((skel.headAngleDeg - 180f) + 540f) % 360f - 180f
         headTilt = headTilt.coerceIn(-45f, 45f)
-        PixelHeadRenderer.drawHead(
-            canvas = canvas,
-            cx = headCenter.x,
-            cy = headCenter.y,
-            headRadiusArt = headRadiusArt,
-            facing = skel.facing,
-            headTiltDeg = headTilt,
-            partId = SpriteCanvas.PART_HEAD
+        canvas.stampSprite(
+            rows = headRows,
+            legend = HeadSprites.LEGEND,
+            centerX = headCenter.x,
+            centerY = headCenter.y,
+            partId = SpriteCanvas.PART_HEAD,
+            flipX = flipHead,
+            rotateDeg = -headTilt
         )
 
-        // 6. Near arm (drawn over torso with crisp selective internal seam!)
-        if (leftIsFar) {
+        // 6. Near arm (drawn ON TOP of torso with crisp selective internal seam!)
+        if (skel.facing == Facing.FRONT) {
+            drawArm(JointId.R_SHOULDER, JointId.R_ELBOW, JointId.R_WRIST, SpriteCanvas.PART_NEAR_ARM, isFar = false)
+            drawArm(JointId.L_SHOULDER, JointId.L_ELBOW, JointId.L_WRIST, SpriteCanvas.PART_NEAR_ARM, isFar = false)
+        } else if (leftIsFar) {
             drawArm(JointId.R_SHOULDER, JointId.R_ELBOW, JointId.R_WRIST, SpriteCanvas.PART_NEAR_ARM, isFar = false)
         } else {
             drawArm(JointId.L_SHOULDER, JointId.L_ELBOW, JointId.L_WRIST, SpriteCanvas.PART_NEAR_ARM, isFar = false)
@@ -449,6 +404,8 @@ object RigRasterizer {
 
         return Triple(canvas, originX, originY)
     }
+
+    private fun padArtPad(padPx: Int): Int = padPx + 4
 
     fun drawEyeOverlay(
         buf: PixelBuffer,
@@ -531,9 +488,9 @@ object RigRasterizer {
         pulseOut: Boolean,
         focusJoint: JointId
     ) {
-        val innerR = (if (pulseOut) 6.2f else 5.0f) * scale
-        val outerR = (if (pulseOut) 9.4f else 7.6f) * scale
-        val tickW = max(2.2f, 0.7f * scale)
+        val innerR = (if (pulseOut) 8.4f else 6.8f) * scale
+        val outerR = (if (pulseOut) 12.6f else 10.2f) * scale
+        val tickW = max(2.2f, 0.9f * scale)
         val angles = if (focusJoint == JointId.CHEST || focusJoint == JointId.NECK) {
             doubleArrayOf(-PI * 0.96, -PI * 0.04)
         } else {
@@ -562,11 +519,11 @@ object RigRasterizer {
         outline: Int,
         stepOffset: Int
     ) {
-        val len = max(22, (6.0f * scale).roundToInt())
-        val shaftW = max(4, (1.2f * scale).roundToInt())
-        val headW = max(12, (2.9f * scale).roundToInt())
-        val headL = max(10, (2.5f * scale).roundToInt())
-        val dist = max(30, (9.5f * scale).roundToInt())
+        val len = max(22, (8.0f * scale).roundToInt())
+        val shaftW = max(4, (1.6f * scale).roundToInt())
+        val headW = max(12, (3.8f * scale).roundToInt())
+        val headL = max(10, (3.2f * scale).roundToInt())
+        val dist = max(30, (13.0f * scale).roundToInt())
 
         when (arrow) {
             CueArrow.UP -> {
@@ -593,7 +550,7 @@ object RigRasterizer {
                 val dir = if (arrow == CueArrow.ROTATE_CW) 1.0 else -1.0
                 val cx = (fx + dist).coerceIn(34, buf.width - 34)
                 val cy = (fy - len / 2).coerceIn(82, buf.height - 176)
-                val r = max(14f, 3.6f * scale)
+                val r = max(14f, 4.6f * scale)
                 val startAng = -PI * 0.75 * dir
                 val sweep = PI * 1.15 * dir
                 val steps = 16
@@ -625,13 +582,13 @@ object RigRasterizer {
                 drawArrowHead(buf, tx, ty, tanX, tanY, headW, headL, color, outline)
             }
             CueArrow.EXPAND -> {
-                val spread = max(24, (7.5f * scale).roundToInt()) + stepOffset
+                val spread = max(24, (10f * scale).roundToInt()) + stepOffset
                 val ay = fy.coerceIn(76, buf.height - 170)
                 drawBlockArrow(buf, fx - spread + len / 2, ay, fx - spread - len / 2, ay, shaftW, headW, headL, color, outline)
                 drawBlockArrow(buf, fx + spread - len / 2, ay, fx + spread + len / 2, ay, shaftW, headW, headL, color, outline)
             }
             CueArrow.CONTRACT -> {
-                val spread = max(32, (10f * scale).roundToInt()) - stepOffset
+                val spread = max(32, (13f * scale).roundToInt()) - stepOffset
                 val ay = fy.coerceIn(76, buf.height - 170)
                 drawBlockArrow(buf, fx - spread - len / 2, ay, fx - spread + len / 2, ay, shaftW, headW, headL, color, outline)
                 drawBlockArrow(buf, fx + spread + len / 2, ay, fx + spread - len / 2, ay, shaftW, headW, headL, color, outline)

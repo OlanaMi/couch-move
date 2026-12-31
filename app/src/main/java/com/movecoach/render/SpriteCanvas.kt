@@ -125,6 +125,38 @@ class SpriteCanvas(
     }
 
     /**
+     * Draws a rectangle centered at `(cx, cy)` oriented along unit axis `(dirX, dirY)`.
+     * Ensures jacket hems, plackets, and pockets rotate cleanly with the torso!
+     */
+    fun drawOrientedRect(
+        cx: Float,
+        cy: Float,
+        dirX: Float,
+        dirY: Float,
+        halfW: Float,
+        halfH: Float,
+        slot: Int,
+        partId: Byte
+    ) {
+        val len = hypot(dirX, dirY).coerceAtLeast(0.001f)
+        val ux = dirX / len
+        val uy = dirY / len
+        val px = -uy
+        val py = ux
+        val wx = px * halfW
+        val wy = py * halfW
+        val hx = ux * halfH
+        val hy = uy * halfH
+        fillQuad(
+            cx - wx - hx, cy - wy - hy,
+            cx + wx - hx, cy + wy - hy,
+            cx + wx + hx, cy + wy + hy,
+            cx - wx + hx, cy - wy + hy,
+            slot, partId
+        )
+    }
+
+    /**
      * Crisp straight-sided tapered limb quad with 1-art-px directional light/shadow edges.
      */
     fun drawLimbQuad(
